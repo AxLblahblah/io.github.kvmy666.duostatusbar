@@ -387,7 +387,7 @@ internal object Android17Glyphs {
     val BATTERY_PERIMETER: Array<Contour> = arrayOf(
         Contour(floatArrayOf(                    3.5f, 2f, 1f, 3.5f, 2f, 1f, 1.33f, 2f, 2f, 0.6f, 2f, 0f, 2.6f, 0f, 3.33f, 1f, 0f, 13f, 1f, 0f, 18.67f, 2f, 0f, 19.4f,
                     0.6f, 20f, 1.33f, 20f, 1f, 10.66f, 20f, 2f, 11.4f, 20f, 12f, 19.4f, 12f, 18.67f, 1f, 12f, 13f, 1f, 12f, 3.33f, 2f,
-                    12f, 2.6f, 11.4f, 2f, 10.67f, 2f, 1f, 8.5f, 2f, 1f, 8.5f, 0f, 1f, 3.5f, 0f, 1f, 3.5f, 2f))
+                    12f, 2.6f, 11.4f, 2f, 10.67f, 2f, 1f, 8.5f, 2f, 1f, 8.5f, 0f, 1f, 3.5f, 0f, 1f, 3.5f, 2f)),
         Contour(floatArrayOf(                    2f, 18f, 1f, 2f, 11f, 1f, 2f, 4f, 1f, 10f, 4f, 1f, 10f, 13f, 1f, 10f, 18f, 1f, 2f, 18f, 1f, 2f, 18f, 1f, 2f, 18f))
     )
     val BATTERY_BOLT: Array<Contour> = arrayOf(
