@@ -361,7 +361,7 @@ internal object Android17Glyphs {
     /** Builds the nonzero fill path for a contour list. */
     fun fillPath(contours: Array<Contour>): Path {
         val path = Path()
-        path.fillType = Path.FillType.NON_ZERO
+        path.fillType = Path.FillType.WINDING
         for (contour in contours) append(path, contour)
         return path
     }
