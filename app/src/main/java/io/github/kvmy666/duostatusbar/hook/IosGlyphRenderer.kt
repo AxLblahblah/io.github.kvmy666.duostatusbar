@@ -167,7 +167,8 @@ internal object IosGlyphRenderer {
         val knockout = v.percentInside && !solidDigits
 
         // The 12 x 20 batterymeter canvas, CONTAIN-fitted and centred into the promised seat box.
-        val target = IosGeometry.inkBox(IosIconKind.BATTERY, v)
+        val seat = IosGeometry.inkBox(IosIconKind.BATTERY, v)
+        val target = RectF(seat.left, seat.top, seat.right, seat.bottom)
         val design = RectF(
             g.BATTERY_INK_LEFT,
             g.BATTERY_INK_TOP,
@@ -176,12 +177,11 @@ internal object IosGlyphRenderer {
         )
         val scale = min(target.width() / design.width(), target.height() / design.height())
         if (scale <= 0f || !scale.isFinite()) return
+        val tx = target.centerX() - design.centerX() * scale
+        val ty = target.centerY() - design.centerY() * scale
         val toArtboard = Matrix().apply {
             setScale(scale, scale)
-            postTranslate(
-                target.centerX() - design.centerX() * scale,
-                target.centerY() - design.centerY() * scale
-            )
+            postTranslate(tx, ty)
         }
 
         // ThemedBatteryDrawable fills the interior mask bottom-up; at 95+ the fill is the whole
@@ -249,10 +249,10 @@ internal object IosGlyphRenderer {
                     solid = solidDigits,
                     alpha = alpha,
                     interior = RectF(
-                        toArtboard.mapX(g.BATTERY_FILL_LEFT),
-                        toArtboard.mapY(g.BATTERY_FILL_TOP),
-                        toArtboard.mapX(g.BATTERY_FILL_RIGHT),
-                        toArtboard.mapY(g.BATTERY_FILL_BOTTOM)
+                        tx + g.BATTERY_FILL_LEFT * scale,
+                        ty + g.BATTERY_FILL_TOP * scale,
+                        tx + g.BATTERY_FILL_RIGHT * scale,
+                        ty + g.BATTERY_FILL_BOTTOM * scale
                     )
                 )
             }
