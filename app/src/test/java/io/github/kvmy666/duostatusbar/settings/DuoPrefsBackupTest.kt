@@ -172,7 +172,7 @@ class DuoPrefsBackupTest {
         assertTrue(result.success)
         val p = DuoPrefs.read(context, DuoOrientation.PORTRAIT)
         assertEquals(DuoPrefs.MAX_SIZE, p.sizePercent)
-        assertEquals(220, p.sizePercent)
+        assertEquals(500, p.sizePercent)
     }
 
     @Test
