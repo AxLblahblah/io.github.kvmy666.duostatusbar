@@ -297,11 +297,11 @@ class IosCanvasRasterTest {
         }
         assertTrue("cell region blank", ink(40, 20, 230, 130) > 800)
         assertTrue("wifi region blank", ink(235, 20, 370, 130) > 800)
-        // The Android 17 unified battery CONTAIN-fits its 24x14 viewport (frame stroke included)
-        // into the battery seat. The A17 frame bg is tone-on-tone (18% black on a dark bar), so it
-        // is not ink: what counts is the stroked frame, the cap and the fill. A numpy rasterization
-        // of all evidence states measures a worst battery region of ~3.5k and a worst whole strip
-        // of ~7.4k (dark, low - tiny fill). 2000 / 5000 keep a blank-regression margin.
+        // The A17 Compose battery CONTAIN-fits its 27x13.5 canvas into the battery seat. The dimmest
+        // evidence state still clears both ink rules: the 45%-white gutter on a dark bar (~123 luma
+        // over the ~16 background) and the 20%-black gutter on a light bar (~204 luma under 240).
+        // State fills cover the whole body and the level fill is solid ink, so every state draws at
+        // least the old worst case (~3.5k battery / ~7.4k strip). 2000 / 5000 keep the margin.
         assertTrue("battery region blank", ink(380, 20, 610, 130) > 2000)
         // Worst whole-strip state (dark dual, 15 %) measures ~7.4k.
         assertTrue("whole strip blank", ink(0, 0, 664, 173) > 5000)

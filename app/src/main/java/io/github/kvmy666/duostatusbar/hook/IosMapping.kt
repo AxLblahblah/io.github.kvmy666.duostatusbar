@@ -17,9 +17,12 @@ internal object IosMapping {
     /** Apple's published-in-practice low threshold; the fallback when the system value is unreadable. */
     const val FALLBACK_LOW_THRESHOLD = 20
 
-    const val COLOR_LOW = 0xFFFF3B30.toInt()
-    const val COLOR_SAVER = 0xFFFFCC00.toInt()
-    const val COLOR_CHARGING = 0xFF34C759.toInt()
+    // The device's own BatteryColors state fills, decoded from the uploaded A17 SystemUI
+    // (BatteryColors$DarkTheme/LightTheme <clinit>s): error red, power-save yellow, charging green.
+    // Plugged-but-not-charging keeps the neutral grey: the device draws no state colour for it.
+    const val COLOR_LOW = 0xFFFF0E01.toInt()
+    const val COLOR_SAVER = 0xFFFFC917.toInt()
+    const val COLOR_CHARGING = 0xFF18CC47.toInt()
     const val COLOR_PLUGGED_NOT_CHARGING = 0xFF8E8E93.toInt()
 
     /** A resolved low-battery threshold and whether [FALLBACK_LOW_THRESHOLD] supplied it. */

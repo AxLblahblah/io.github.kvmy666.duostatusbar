@@ -5,9 +5,6 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.Region
 import android.graphics.RectF
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -27,17 +24,15 @@ import kotlin.math.roundToInt
  * extracted directly from the android17-release SettingsLib vectors: the newStatusBarIcons wifi set
  * ic_wifi_0..3 and the ic_mobile_*_4_bar vectors behind SignalDrawable). Each icon's design ink box is
  * fitted CONTAIN-centred into the [IosGeometry.inkBox] the iOS layout promises, so every downstream
- * ink-box placement (including the v3 block rows) keeps landing on the drawn ink. The battery keeps
- * the iOS seat and state model but draws the Android 17 unified status bar battery itself: the
- * 24 x 14 canvas of [Android17Glyphs.BATTERY_UNIFIED_FRAME] and friends (the frame path string and
- * cap behind BatteryLayersDrawable, the drawable BatteryMeterView installs when NewStatusBarIcons is
- * enabled), fitted CONTAIN-centred into the battery seat. The gutter is the frame path filled with
- * the A17 frame bg (18% black on a dark bar / 22% white on a light one), the fill anchors at the
- * right edge and is carved away from the 1.5-unit frame stroke by a CLEAR stroke exactly like
- * BatteryFillDrawable (extra 1.5 padding without foreground content), NORMAL fills with the A17
- * fillOnly grey while the state colours stay the module's, the frame stroke and cap are the tint at
- * full ink, there is no bolt - the state is carried by the fill colour - and the percentage digits
- * are fitted inside the body.
+ * ink-box placement (including the v3 block rows) keeps landing on the drawn ink. The battery is
+ * the device's own A17 Compose battery ([Android17Glyphs.BATTERY_BODY], a 24 x 13.5 rounded rect
+ * with a separate right cap on a 27 x 13.5 canvas, decoded from the uploaded A17 SystemUI APK),
+ * fitted CONTAIN-centred into the battery seat. Its BatteryColors live here: the gutter is the body
+ * silhouette filled with 45% ink on a dark bar / 20% on a light one (55% under the percent digits),
+ * the level fill is a solid-ink rounded rect left-anchored across the body and cut sharply at
+ * `24 x level`, the cap takes the body colour, solid state fills (charging green, power-save
+ * yellow, low red, plugged grey) cover the whole body, and the device bolt and percent digit
+ * glyphs draw at 75% contrast ink.
  *
  * Dual SIM has two artboards besides the full block: when a per-slot row draws only the compressed
  * data bars or only the other SIM's indicator, the renderer uses the row artboard added to
@@ -80,13 +75,10 @@ internal object IosGlyphRenderer {
     /**
      * Draws [kind] into the `width` x `height` box, scaled with `min(w/W, h/H)` and centred.
      *
-     * [alpha] multiplies every drawn colour's own alpha. [overrideTint] replaces the dynamic tint for
-     * the battery NORMAL fill, the neutral remainder/cap, Wi-Fi and cellular; the fixed battery state
-     * colours (LOW red, SAVER yellow, CHARGING green, PLUGGED_NOT_CHARGING grey) always stay
-     * [IosVisual.batteryFillColor]. The percentage digits are solid white for LOW, CHARGING and
-     * CHARGING_SAVER (ref: dark charging digits are solid white, not a hole, `.pm/out-r11/measurements.md`
-     * §3) and a true knockout (no tint colour) for every other state. The charging bolt is white per
-     * ref 3, independent of the tint.
+     * [alpha] multiplies every drawn colour's own alpha. [overrideTint] only sets the battery's theme
+     * polarity (via [IosGeometry.isDarkInk]) and tints Wi-Fi and cellular; every battery colour comes
+     * from the device's own BatteryColors: 45%/55% ink gutter, solid ink fill, the fixed state fills
+     * ([IosVisual.batteryFillColor]) and 75% contrast percent digits.
      * A hidden visual, a zero/negative box or a non-positive scale draws nothing.
      */
     fun draw(
@@ -150,37 +142,19 @@ internal object IosGlyphRenderer {
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
         val g = Android17Glyphs
 
-        // BatteryColors from BatteryDrawableState: the theme decides the polarity, not the tint.
-        // Light ink (dark bar) = dark theme: the frame bg is 18% black and the fill GM Gray 400
-        // #BDC1C6. Dark ink (light bar) = light theme: bg 22% white, fill GM Gray 600 #80868B.
+        // BatteryColors from the device's own Compose battery: the theme decides the polarity, not
+        // the tint. Light ink (dark bar) = dark theme: the gutter is 45% white and the fill is solid
+        // white; dark ink (light bar) = light theme: gutter 20% black, fill solid black.
         val lightInk = !IosGeometry.isDarkInk(overrideTint ?: v.tint)
-        val gutterColor = if (lightInk) Color.BLACK else Color.WHITE
-        val gutterAlpha = if (lightInk) 0.18f else 0.22f
-        val fillOnly = if (lightInk) 0xFFBDC1C6.toInt() else 0xFF80868B.toInt()
+        val gutterColor = if (lightInk) Color.WHITE else Color.BLACK
+        val inkColor = if (lightInk) Color.WHITE else Color.BLACK
 
-        // The dynamic fill is the A17 fillOnly grey for NORMAL; every fixed state colour is kept
-        // from the module's state model.
-        val bodyFill = if (v.batteryState == IosBatteryState.NORMAL) {
-            fillOnly
-        } else {
-            v.batteryFillColor
-        }
-        val tint = overrideTint ?: v.tint
+        val level = v.batteryLevel.coerceIn(0f, 1f)
+        val stateFill = v.batteryState != IosBatteryState.NORMAL
+        val bodyColor = if (stateFill) v.batteryFillColor else inkColor
 
-        // R6 item 6 / R9 / R11: `percentInside` is a TRUE knockout in NORMAL and SAVER. LOW (red
-        // critical), CHARGING (green) and CHARGING_SAVER (yellow) draw SOLID WHITE digits instead: the
-        // dark charging reference measures a solid white core (244,255,242), not a hole
-        // (`.pm/out-r11/measurements.md` §3). A CLEAR stroke must be drawn into an isolated layer,
-        // otherwise it would erase glyphs already drawn beside the battery.
-        val solidDigits = v.percentInside && when (v.batteryState) {
-            IosBatteryState.LOW,
-            IosBatteryState.CHARGING,
-            IosBatteryState.CHARGING_SAVER -> true
-            else -> false
-        }
-        val knockout = v.percentInside && !solidDigits
-
-        // The 24 x 14 unified battery canvas, CONTAIN-fitted and centred into the promised seat box.
+        // The 27 x 13.5 Compose battery canvas (body + gap + cap), CONTAIN-fitted and centred into
+        // the promised seat box.
         val seat = IosGeometry.inkBox(IosIconKind.BATTERY, v)
         val target = RectF(seat.left, seat.top, seat.right, seat.bottom)
         val design = RectF(
@@ -198,140 +172,107 @@ internal object IosGlyphRenderer {
             postTranslate(tx, ty)
         }
 
-        val frame = g.fillPath(g.BATTERY_UNIFIED_FRAME).apply { transform(toArtboard) }
-        val cap = g.fillPath(g.BATTERY_UNIFIED_CAP).apply { transform(toArtboard) }
+        val body = g.fillPath(g.BATTERY_BODY).apply { transform(toArtboard) }
+        val cap = g.fillPath(g.BATTERY_CAP).apply { transform(toArtboard) }
 
-        // BatteryFillDrawable: the fill rect shrinks by the inset on BOTH sides, spans the full
-        // canvas height, and the level clips away its unfilled LEFT part (fill anchors right).
-        // Extra padding when nothing is drawn in the foreground
-        // (BatteryLayersDrawable.setFillInsets: 1.5 without foreground content, 0 with it).
-        val level = v.batteryLevel.coerceIn(0f, 1f)
-        val fillInset = if (v.percentInside) 0f else g.BATTERY_FILL_INSET
-        val fillLeft = tx + (g.BATTERY_FILL_LEFT + fillInset) * scale
-        val fillRight = tx + (g.BATTERY_FILL_RIGHT - fillInset) * scale
-        val fillTop = ty + (design.top - g.BATTERY_INK_TOP) * scale
-        val fillBottom = fillTop + (g.BATTERY_INK_BOTTOM - g.BATTERY_INK_TOP) * scale
-        val fillCut = if (level >= 1f) 0f else (fillRight - fillLeft) * (1f - level)
+        val bodyLeft = tx
+        val bodyTop = ty
+        val bodyRight = bodyLeft + g.BATTERY_BODY_RIGHT * scale
+        val bodyBottom = ty + g.BATTERY_BODY_BOTTOM * scale
+        val fillEdge = bodyLeft + g.BATTERY_BODY_RIGHT * level * scale
 
-        // The knockout digits erase, so everything this glyph paints shares one isolated layer whenever
-        // they can happen; the fill's own CLEAR gap stroke is isolated inside its own layer below.
-        val layer = if (knockout) canvas.saveLayer(null, null) else -1
-        try {
-            // The gutter: the frame path filled with the A17 frame bg layer - a tone-on-tone patch
-            // (18% black on a dark bar, 22% white on a light one), never a dim copy of the tint.
-            fill.color = withAlpha(gutterColor, gutterAlpha, alpha)
-            canvas.drawPath(frame, fill)
+        // The body: the solid state colour whenever the device shows one (charging, power save,
+        // low, plugged), otherwise the BatteryColors background - 45% ink, raised to 55% when the
+        // percent digits sit on it (backgroundWithGlyph).
+        fill.color = when {
+            stateFill -> withAlpha(v.batteryFillColor, 1f, alpha)
+            v.percentInside -> withAlpha(gutterColor, 0.55f, alpha)
+            else -> withAlpha(gutterColor, 0.45f, alpha)
+        }
+        canvas.drawPath(body, fill)
 
-            // The fill, drawn exactly like BatteryFillDrawable.draw: an isolated layer, the unfilled
-            // left part clipped out, everything outside the frame path clipped away, then the fill rect
-            // and a CLEAR stroke of the frame path that carves the gap to the 1.5-unit frame stroke.
+        // The level fill: a rounded rect (r = 4) spanning the full body height, its unfilled right
+        // part clipped away - exactly the Compose clipRect(Difference) + drawRoundRect, so the left
+        // edge keeps the body's rounded corners and the fill edge is a sharp vertical cut.
+        if (!stateFill && level > 0f) {
             val fillLayer = canvas.saveLayer(null, null)
-            canvas.clipRect(fillLeft, fillTop, fillLeft + fillCut, fillBottom, Region.Op.DIFFERENCE)
-            canvas.clipPath(frame)
-            fill.color = withAlpha(bodyFill, 1f, alpha)
-            canvas.drawRect(fillLeft, fillTop, fillRight, fillBottom, fill)
-            val clear = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = (g.BATTERY_FRAME_STROKE + 2f * fillInset) * scale
-                strokeJoin = Paint.Join.ROUND
-                strokeCap = Paint.Cap.ROUND
-                xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-            }
-            canvas.drawPath(frame, clear)
+            canvas.clipRect(bodyLeft, bodyTop, fillEdge, bodyBottom)
+            canvas.clipPath(body)
+            fill.color = withAlpha(inkColor, 1f, alpha)
+            canvas.drawRoundRect(
+                bodyLeft, bodyTop, bodyRight, bodyBottom,
+                g.BATTERY_BODY_RADIUS * scale, g.BATTERY_BODY_RADIUS * scale,
+                fill
+            )
             canvas.restoreToCount(fillLayer)
+        }
 
-            // The frame stroke and the cap: full tint ink, exactly like the A17 frame layer - the
-            // frame path is STROKE 1.5 and the cap path is FILL in battery_unified_frame.xml. The
-            // unified battery has no bolt and no plus - the state is carried by the fill colour alone.
-            val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = g.BATTERY_FRAME_STROKE * scale
-                strokeJoin = Paint.Join.ROUND
-                strokeCap = Paint.Cap.ROUND
-            }
-            stroke.color = withAlpha(tint, 1f, alpha)
-            canvas.drawPath(frame, stroke)
-            fill.color = withAlpha(tint, 1f, alpha)
-            canvas.drawPath(cap, fill)
+        // The cap takes the body colour while there is a level, the background tone at empty.
+        if (stateFill || level > 0f) {
+            fill.color = withAlpha(bodyColor, 1f, alpha)
+        } else {
+            fill.color = withAlpha(gutterColor, 0.45f, alpha)
+        }
+        canvas.drawPath(cap, fill)
 
-            if (v.percentInside) {
-                // LOW/CHARGING/CHARGING_SAVER: solid white digits. NORMAL/SAVER/PLUGGED_NOT_CHARGING:
-                // CLEAR stroke holes.
-                drawPercentInside(
-                    canvas,
-                    v,
-                    solid = solidDigits,
-                    alpha = alpha,
-                    interior = RectF(
-                        fillLeft,
-                        fillTop + 0.75f * scale,
-                        fillRight,
-                        fillBottom - 0.75f * scale
-                    )
-                )
-            }
-        } finally {
-            if (layer != -1) canvas.restoreToCount(layer)
+        // Glyph ink: white at 75% over a solid state fill, otherwise BatteryColors' digits colour
+        // (75% black on a dark bar, 90% white on a light one).
+        val glyphColour = if (stateFill) {
+            withAlpha(Color.WHITE, 0.75f, alpha)
+        } else {
+            withAlpha(if (lightInk) Color.BLACK else Color.WHITE, if (lightInk) 0.75f else 0.9f, alpha)
+        }
+
+        // The device bolt, drawn whenever the state shows one.
+        if (v.boltOpacity > 0f) {
+            fill.color = glyphColour
+            canvas.drawPath(g.fillPath(g.BATTERY_BOLT).apply { transform(toArtboard) }, fill)
+        }
+
+        if (v.percentInside) {
+            drawDevicePercent(canvas, v, toArtboard, glyphColour, fill)
         }
     }
 
     /**
-     * Draws the percentage digits as traced filled even-odd contours, scaled to fit the batterymeter
-     * interior the way the A17 meter draws its percent: centred in [interior], sized by the drawn ink
-     * box to 55 % of the interior height while keeping 90 % of the interior width clear.
-     *
-     * [solid] is the R11 solid-digit rule for LOW, CHARGING and CHARGING_SAVER: solid white digits.
-     * Otherwise the digits are CLEAR fills so the body ink behind them shows through; glyph counters
-     * stay body ink because they are holes of the even-odd path, not cleared areas. There is no inline
-     * bolt: the A17 meter never draws the bolt and the percent together.
+     * Draws the percentage digits the way the device's Compose battery lays them out: the device
+     * [Android17Glyphs.BATTERY_DIGITS] paths at their per-glyph advances, top-aligned on the
+     * 9.01-unit digit line, vertically centred in the body, right-aligned ending at the fill edge
+     * and skipped entirely when the fill is too narrow to hold the whole number.
      */
-    private fun drawPercentInside(
+    private fun drawDevicePercent(
         canvas: Canvas,
         v: IosVisual,
-        solid: Boolean,
-        alpha: Float,
-        interior: RectF
+        toArtboard: Matrix,
+        colour: Int,
+        paint: Paint
     ) {
-        val pct = (v.batteryLevel * 100f).roundToInt().coerceIn(0, 100)
+        val pct = kotlin.math.ceil(v.batteryLevel * 100f).toInt().coerceIn(0, 100)
         val text = pct.toString()
+        var total = 0f
+        for (ch in text) {
+            val glyph = Android17Glyphs.BATTERY_DIGITS[ch] ?: return
+            total += glyph.advance
+        }
+        val right = Android17Glyphs.BATTERY_BODY_RIGHT * v.batteryLevel.coerceIn(0f, 1f)
+        if (right - total < 0f) return
 
-        // ONE even-odd filled path for the whole percentage, laid out at natural cap size from a
-        // zero pen; the ink box is measured from the path itself so the fit and the centring agree.
+        val top = (Android17Glyphs.BATTERY_BODY_BOTTOM - Android17Glyphs.BATTERY_DIGIT_LINE_HEIGHT) / 2f
         val digits = Path().apply {
-            fillType = Path.FillType.EVEN_ODD
-            var pen = 0f
+            fillType = Path.FillType.WINDING
+            var pen = right - total
             for (ch in text) {
-                val glyph = IosDigits.glyph(ch)
-                addPath(IosDigits.buildPath(glyph, pen, 0f))
+                val glyph = Android17Glyphs.BATTERY_DIGITS[ch] ?: continue
+                val glyphPath = Android17Glyphs.fillPath(glyph.contours)
+                glyphPath.offset(pen, top)
+                addPath(glyphPath)
                 pen += glyph.advance
             }
+            transform(toArtboard)
         }
-        val natural = RectF()
-        digits.computeBounds(natural, true)
-        if (natural.isEmpty) return
-        val capH = min(
-            interior.height() * 0.55f,
-            interior.width() * 0.9f * IosDigits.CAP_HEIGHT / natural.width()
-        )
-        val fit = capH / IosDigits.CAP_HEIGHT
-        if (fit <= 0f || !fit.isFinite()) return
-        val toInterior = Matrix().apply {
-            setScale(fit, fit)
-            postTranslate(
-                interior.centerX() - natural.centerX() * fit,
-                interior.centerY() - natural.centerY() * fit
-            )
-        }
-        digits.transform(toInterior)
 
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-        if (solid) {
-            fill.color = withAlpha(Color.WHITE, 1f, alpha)
-            canvas.drawPath(digits, fill)
-            return
-        }
-        fill.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-        canvas.drawPath(digits, fill)
+        paint.color = colour
+        canvas.drawPath(digits, paint)
     }
 
     // ----------------------------------------------------------------------------------- wifi
