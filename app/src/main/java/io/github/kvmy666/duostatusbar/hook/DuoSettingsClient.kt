@@ -137,7 +137,9 @@ internal data class ModuleSettings(
     val iosV3BatteryY: Int = 0,
     val iosV3BatteryScale: Int = DuoPrefs.DEFAULT_IOS_V3_SCALE,
     /** Debug-only: collect the v3 pull trace. Missing (an older app) keeps it off. */
-    val v3PullTrace: Boolean = false
+    val v3PullTrace: Boolean = false,
+    /** Force the iOS block's dual-SIM look. Missing (an older app) keeps it off. */
+    val iosForceDualSim: Boolean = false
 ) {
     /** Whether Do Not Disturb may take the middle of the ring. */
     val showDnd: Boolean get() = DuoPrefs.dndInMiddle(dndMode)
@@ -210,7 +212,8 @@ internal data class ModuleSettings(
             iosV3BatteryX = 0,
             iosV3BatteryY = 0,
             iosV3BatteryScale = DuoPrefs.DEFAULT_IOS_V3_SCALE,
-            v3PullTrace = false
+            v3PullTrace = false,
+            iosForceDualSim = false
         )
     }
 }
@@ -763,7 +766,9 @@ internal object DuoSettingsClient {
             DuoPrefs.DEFAULT_IOS_V3_SCALE
         ).coerceIn(DuoPrefs.MIN_IOS_V3_SCALE, DuoPrefs.MAX_IOS_V3_SCALE),
         // R31: optional, so an app that predates the pull trace keeps it off.
-        v3PullTrace = cursor.optionalBool(DuoPrefs.COL_V3_PULL_TRACE, false)
+        v3PullTrace = cursor.optionalBool(DuoPrefs.COL_V3_PULL_TRACE, false),
+        // Optional, so an app that predates the force-dual switch keeps it off.
+        iosForceDualSim = cursor.optionalBool(DuoPrefs.COL_IOS_FORCE_DUAL_SIM, false)
         )
     }
 
@@ -900,7 +905,8 @@ internal object DuoSettingsClient {
                 .coerceIn(DuoPrefs.MIN_IOS_V3_OFFSET_DP, DuoPrefs.MAX_IOS_V3_OFFSET_DP),
             iosV3BatteryScale = int(DuoPrefs.COL_IOS_V3_BATTERY_SCALE, portrait.iosV3BatteryScale)
                 .coerceIn(DuoPrefs.MIN_IOS_V3_SCALE, DuoPrefs.MAX_IOS_V3_SCALE),
-            v3PullTrace = bool(DuoPrefs.COL_V3_PULL_TRACE, portrait.v3PullTrace)
+            v3PullTrace = bool(DuoPrefs.COL_V3_PULL_TRACE, portrait.v3PullTrace),
+            iosForceDualSim = bool(DuoPrefs.COL_IOS_FORCE_DUAL_SIM, portrait.iosForceDualSim)
         )
     }
 

@@ -43,12 +43,12 @@ class SettingsWireSchemaTest {
 
     @Test
     fun `the column layout keeps the positional values and appends metadata last`() {
-        assertEquals(157, DuoPrefs.COLUMNS.size)
-        assertEquals(78, DuoPrefs.PORTRAIT_COLUMNS.size)
-        assertEquals(77, DuoPrefs.LANDSCAPE_COLUMNS.size)
-        // The provider metadata stays last (155/156); the bridge pins it at 107/108.
-        assertEquals(DuoPrefs.COL_WIRE_SCHEMA, DuoPrefs.COLUMNS[155])
-        assertEquals(DuoPrefs.COL_INSTALL_ID, DuoPrefs.COLUMNS[156])
+        assertEquals(159, DuoPrefs.COLUMNS.size)
+        assertEquals(79, DuoPrefs.PORTRAIT_COLUMNS.size)
+        assertEquals(78, DuoPrefs.LANDSCAPE_COLUMNS.size)
+        // The provider metadata stays last (157/158); the bridge pins it at 107/108.
+        assertEquals(DuoPrefs.COL_WIRE_SCHEMA, DuoPrefs.COLUMNS[157])
+        assertEquals(DuoPrefs.COL_INSTALL_ID, DuoPrefs.COLUMNS[158])
         // Metadata is not a per-orientation setting: it must never leak into the portrait/landscape lists.
         assertFalse(DuoPrefs.PORTRAIT_COLUMNS.contains(DuoPrefs.COL_WIRE_SCHEMA))
         assertFalse(DuoPrefs.PORTRAIT_COLUMNS.contains(DuoPrefs.COL_INSTALL_ID))
@@ -75,7 +75,7 @@ class SettingsWireSchemaTest {
 
     @Test
     fun `bridge layout keeps the 107 anchors, pins metadata, then appends v3 pairs`() {
-        assertEquals(157, DuoPrefs.BRIDGE_COLUMNS.size)
+        assertEquals(159, DuoPrefs.BRIDGE_COLUMNS.size)
         assertEquals(DuoPrefs.COL_ENABLED, DuoPrefs.BRIDGE_COLUMNS[0])
         assertEquals(DuoPrefs.COL_IOS_MODE, DuoPrefs.BRIDGE_COLUMNS[44])
         assertEquals(DuoPrefs.LAND_PREFIX + DuoPrefs.COL_ENABLED, DuoPrefs.BRIDGE_COLUMNS[45])
@@ -106,10 +106,16 @@ class SettingsWireSchemaTest {
             DuoPrefs.BRIDGE_COLUMNS[154]
         )
         // R31 appends the pull-trace pair after the beta pair; the old anchors above do not move.
-        assertEquals(DuoPrefs.COL_V3_PULL_TRACE, DuoPrefs.BRIDGE_COLUMNS[155])
+        assertEquals(DuoPrefs.COL_V3_PULL_TRACE, DuoPrefs.BRIDGE_COLUMNS[157])
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_V3_PULL_TRACE,
-            DuoPrefs.BRIDGE_COLUMNS[156]
+            DuoPrefs.BRIDGE_COLUMNS[158]
+        )
+        // The force-dual pair appends after the trace pair.
+        assertEquals(DuoPrefs.COL_IOS_FORCE_DUAL_SIM, DuoPrefs.BRIDGE_COLUMNS[159])
+        assertEquals(
+            DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_FORCE_DUAL_SIM,
+            DuoPrefs.BRIDGE_COLUMNS[160]
         )
     }
 

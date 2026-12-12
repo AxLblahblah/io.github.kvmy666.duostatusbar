@@ -349,6 +349,8 @@
     <string name="settings_ios_unsupported">Not available on this UI</string>
     <string name="settings_ios_unsupported_detail">iOS mode is not supported on %1$s yet.</string>
     <string name="settings_ios_percent_inside">Percentage inside battery</string>
+    <string name="settings_ios_force_dual_sim">Force dual SIM rows</string>
+    <string name="settings_ios_force_dual_sim_detail">Draw the second SIM row even when only one SIM is active, mirroring the first</string>
     <string name="settings_ios_percent_inside_detail">Puts the battery number inside the icon.</string>
     <string name="settings_ios_piece_unsupported">Not available on this UI: %1$s</string>
     <string name="settings_ios_piece_engine">Drawing</string>

@@ -229,9 +229,9 @@ class SettingsChannelTest {
     @Test
     fun `the iOS columns are appended without moving design style or hidden stock icons`() {
         // Append-only: existing installs read the old positions, so the new columns may never move.
-        assertEquals(157, DuoPrefs.COLUMNS.size)
-        assertEquals(78, DuoPrefs.PORTRAIT_COLUMNS.size)
-        assertEquals(77, DuoPrefs.LANDSCAPE_COLUMNS.size)
+        assertEquals(159, DuoPrefs.COLUMNS.size)
+        assertEquals(79, DuoPrefs.PORTRAIT_COLUMNS.size)
+        assertEquals(78, DuoPrefs.LANDSCAPE_COLUMNS.size)
         // The pre-v3 portrait block ends at 53 (the deprecated hide-extras placeholder); v3 starts at 54.
         assertEquals(DuoPrefs.COL_HIDE_EXTRAS, DuoPrefs.PORTRAIT_COLUMNS[DuoPrefs.V3_PORTRAIT_START - 1])
         assertEquals(DuoPrefs.COL_IOS_PERCENT_INSIDE, DuoPrefs.PORTRAIT_COLUMNS[DuoPrefs.V3_PORTRAIT_START - 2])
@@ -295,13 +295,17 @@ class SettingsChannelTest {
         assertEquals(DuoPrefs.COL_IOS_V3_MODE, DuoPrefs.PORTRAIT_COLUMNS[DuoPrefs.V3_PORTRAIT_START])
         assertEquals(
             DuoPrefs.COL_IOS_V3_BATTERY_SCALE,
-            DuoPrefs.PORTRAIT_COLUMNS[DuoPrefs.PORTRAIT_COLUMNS.lastIndex - 2]
+            DuoPrefs.PORTRAIT_COLUMNS[DuoPrefs.PORTRAIT_COLUMNS.lastIndex - 3]
         )
         assertEquals(
             DuoPrefs.COL_IOS_V3_BETA,
+            DuoPrefs.PORTRAIT_COLUMNS[DuoPrefs.PORTRAIT_COLUMNS.lastIndex - 2]
+        )
+        assertEquals(
+            DuoPrefs.COL_V3_PULL_TRACE,
             DuoPrefs.PORTRAIT_COLUMNS[DuoPrefs.PORTRAIT_COLUMNS.lastIndex - 1]
         )
-        assertEquals(DuoPrefs.COL_V3_PULL_TRACE, DuoPrefs.PORTRAIT_COLUMNS.last())
+        assertEquals(DuoPrefs.COL_IOS_FORCE_DUAL_SIM, DuoPrefs.PORTRAIT_COLUMNS.last())
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_HIDE_EXTRAS,
             DuoPrefs.LANDSCAPE_COLUMNS[DuoPrefs.V3_PORTRAIT_START - 2]
@@ -316,14 +320,18 @@ class SettingsChannelTest {
         )
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_V3_BATTERY_SCALE,
-            DuoPrefs.LANDSCAPE_COLUMNS[DuoPrefs.LANDSCAPE_COLUMNS.lastIndex - 2]
+            DuoPrefs.LANDSCAPE_COLUMNS[DuoPrefs.LANDSCAPE_COLUMNS.lastIndex - 3]
         )
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_V3_BETA,
-            DuoPrefs.LANDSCAPE_COLUMNS[DuoPrefs.LANDSCAPE_COLUMNS.lastIndex - 1]
+            DuoPrefs.LANDSCAPE_COLUMNS[DuoPrefs.LANDSCAPE_COLUMNS.lastIndex - 2]
         )
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_V3_PULL_TRACE,
+            DuoPrefs.LANDSCAPE_COLUMNS[DuoPrefs.LANDSCAPE_COLUMNS.lastIndex - 1]
+        )
+        assertEquals(
+            DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_FORCE_DUAL_SIM,
             DuoPrefs.LANDSCAPE_COLUMNS.last()
         )
         assertEquals(DuoPrefs.COLUMNS.size, DuoSettingsProvider.rowFor(DuoSettings(), 1L).size)
@@ -370,7 +378,7 @@ class SettingsChannelTest {
         val standard = DuoSettingsProvider.rowFor(portrait, 42L, landscape)
         val bridge = DuoSettingsProvider.bridgeRowFor(portrait, 42L, landscape)
 
-        assertEquals(157, bridge.size)
+        assertEquals(159, bridge.size)
         assertEquals(
             89,
             DuoPrefs.LEGACY_PORTRAIT_COUNT + DuoPrefs.LEGACY_LANDSCAPE_COUNT
@@ -1415,16 +1423,16 @@ class SettingsChannelTest {
     }
 
     @Test
-    fun `an old 155 value bridge push keeps the trace off and a 157 value push round trips`() {
-        // The pull-trace pair is the last portrait+landscape pair in BRIDGE_COLUMNS: a schema-2 build
-        // that predates it pushes 155 values, and the new column must fall back to off rather than shift.
+    fun `an old 157 value bridge push keeps force-dual off and a 159 value push round trips`() {
+        // The force-dual pair is the last portrait+landscape pair in BRIDGE_COLUMNS: a schema-2 build
+        // that predates it pushes 157 values, and the new column must fall back to off rather than shift.
         val full = DuoSettingsProvider.bridgeRowFor(
             DuoSettings(v3PullTrace = true),
             1L
         )
-        assertEquals("the bridge layout carries both appended pairs", 157, full.size)
+        assertEquals("the bridge layout carries both appended pairs", 159, full.size)
         val old = full.toList().dropLast(2)
-        assertEquals(155, old.size)
+        assertEquals(157, old.size)
 
         val newCursor = MatrixCursor(DuoPrefs.COLUMNS).apply {
             addRow(DuoSettingsClient.bridgeValuesToRow(full.toList()))

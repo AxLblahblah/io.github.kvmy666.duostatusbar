@@ -223,6 +223,7 @@ internal class IosV3Engine(
     private val barRootProvider: () -> View? = { null },
     private val stockHeightProvider: () -> Int? = { null },
     private var percentInside: Boolean = false,
+    private var forceDualSim: Boolean = false,
     private val lowThreshold: Int = IosMapping.FALLBACK_LOW_THRESHOLD,
     private val systemUiClassLoader: ClassLoader = context.classLoader,
     private val userListProvider: () -> Set<String>? = { null },
@@ -277,6 +278,7 @@ internal class IosV3Engine(
 
     private var layoutConfig: IosV3LayoutConfig = IosV3LayoutConfig()
     private var lastState: IosV3BlockState? = null
+    private var lastRawState: IosV3BlockState? = null
     private var lastMetrics: IosV3Metrics? = null
     private var selectedSize: IosV3Size = IosV3Size(IosV3SizeSource.NONE, 0f, "none")
     private var lastFollow: IosV3Follow? = null
@@ -463,6 +465,7 @@ internal class IosV3Engine(
         lastConfig = null
         lastSizeKey = null
         lastState = null
+        lastRawState = null
         lastMetrics = null
         lastFollow = null
         lastProof = null
@@ -505,33 +508,66 @@ internal class IosV3Engine(
         if (percentInside == value) return
         percentInside = value
         try {
-            val block = view ?: return
-            val state = lastState ?: return
-            val size = resolvedSize()
-            if (size.source == IosV3SizeSource.NONE) return
-            val metrics = IosBlockGeometry.measure(
-                state,
-                size.px,
-                density(),
-                layoutConfig,
-                percentInside
-            )
-            val previous = lastMetrics
-            lastMetrics = metrics
-            block.setBlock(state, metrics, lowThreshold, percentInside)
-            val host = attachedHost
-            if (host != null) {
-                if (previous == null ||
-                    previous.drawWidth != metrics.drawWidth ||
-                    previous.drawHeight != metrics.drawHeight
-                ) {
-                    IosV3HostGate.update(host, metrics.drawWidth, metrics.drawHeight, surfaceKey())
-                    runCatching { host.requestLayout() }
-                }
-                runCatching { host.invalidate() }
-                scheduleHostProof(surface, host, metrics, attachGeneration)
-            }
+            remeasureAndRedraw()
         } catch (_: Throwable) {
+        }
+    }
+
+    /**
+     * Applies the user's force-dual-SIM choice to a live engine. The stored read is re-mapped (a
+     * single-SIM state gains a mirrored second row) and an attached block is remeasured and redrawn;
+     * nothing is created and no surface is reattached.
+     */
+    @Synchronized
+    internal fun setForceDualSim(value: Boolean) {
+        if (forceDualSim == value) return
+        forceDualSim = value
+        try {
+            val raw = lastRawState ?: return
+            val state = withForceDualSim(raw)
+            if (state == lastState) return
+            lastState = state
+            remeasureAndRedraw()
+        } catch (_: Throwable) {
+        }
+    }
+
+    /** Mirrors SIM 1 into a second row when the force-dual switch is on and only one SIM exists. */
+    private fun withForceDualSim(state: IosV3BlockState): IosV3BlockState {
+        if (!forceDualSim) return state
+        if (state.sims.size != 1) return state
+        val first = state.sims[0]
+        val mirrored = first.copy(slot = if (first.slot == 1) 2 else 1, subId = -1, dataSub = false)
+        return state.copy(sims = listOf(first, mirrored))
+    }
+
+    /** Remeasures the stored state and redraws the attached block in place, sizing the host gate. */
+    private fun remeasureAndRedraw() {
+        val block = view ?: return
+        val state = lastState ?: return
+        val size = resolvedSize()
+        if (size.source == IosV3SizeSource.NONE) return
+        val metrics = IosBlockGeometry.measure(
+            state,
+            size.px,
+            density(),
+            layoutConfig,
+            percentInside
+        )
+        val previous = lastMetrics
+        lastMetrics = metrics
+        block.setBlock(state, metrics, lowThreshold, percentInside)
+        val host = attachedHost
+        if (host != null) {
+            if (previous == null ||
+                previous.drawWidth != metrics.drawWidth ||
+                previous.drawHeight != metrics.drawHeight
+            ) {
+                IosV3HostGate.update(host, metrics.drawWidth, metrics.drawHeight, surfaceKey())
+                runCatching { host.requestLayout() }
+            }
+            runCatching { host.invalidate() }
+            scheduleHostProof(surface, host, metrics, attachGeneration)
         }
     }
 
@@ -913,7 +949,9 @@ internal class IosV3Engine(
         remeasureStockInk(parent, node.view)
 
         val state = lastState ?: try {
-            ensureSource().snapshot().also { lastState = it }
+            val raw = ensureSource().snapshot()
+            lastRawState = raw
+            withForceDualSim(raw).also { lastState = it }
         } catch (_: Throwable) {
             return refuseAttach(surface, "state_unavailable")
         }
@@ -1023,7 +1061,9 @@ internal class IosV3Engine(
         if (vendorFightLatched) return AttachResult.Refused("vendor_fight")
         removeView()
         layoutConfig = config
-        val state = lastState ?: ensureSource().snapshot()
+        val raw = lastRawState ?: ensureSource().snapshot()
+        lastRawState = raw
+        val state = withForceDualSim(raw)
         // Keep the block's state so traceSnapshot().pieces is not "-" on the test attach seam.
         lastState = state
         val size = resolvedSize()
@@ -1067,9 +1107,11 @@ internal class IosV3Engine(
     internal fun listenerCountForTest(): Int = source?.listenerCount ?: 0
 
     @Synchronized
-    private fun onState(state: IosV3BlockState) {
+    private fun onState(raw: IosV3BlockState) {
         // This runs on a SystemUI callback thread: nothing may escape from here.
         try {
+            lastRawState = raw
+            val state = withForceDualSim(raw)
             lastState = state
             val size = resolvedSize()
             selectedSize = size

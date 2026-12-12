@@ -1265,6 +1265,11 @@ internal class IosV3Runtime(
                 runCatching { engine.setPercentInside(next.iosPercentInside) }
             }
         }
+        if (previous.iosForceDualSim != next.iosForceDualSim) {
+            for (engine in engines.values) {
+                runCatching { engine.setForceDualSim(next.iosForceDualSim) }
+            }
+        }
         for (surface in SURFACES) {
             val engine = engines[surface] ?: continue
             val oldPlacement = runCatching { previous.iosV3Placement(surface) }
@@ -1467,6 +1472,7 @@ internal class IosV3Runtime(
         barRootProvider = { runCatching { rootFor(surface) }.getOrNull() },
         stockHeightProvider = stockHeightProvider,
         percentInside = current.iosPercentInside,
+        forceDualSim = current.iosForceDualSim,
         systemUiClassLoader = classLoader,
         userListProvider = { null },
         hideUserValue = { null },

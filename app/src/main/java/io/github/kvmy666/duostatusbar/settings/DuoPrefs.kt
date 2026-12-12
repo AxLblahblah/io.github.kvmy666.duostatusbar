@@ -240,7 +240,13 @@ data class DuoSettings(
      * Debug-only: make the v3 pull trace collect frames. Appended after the v3 placement columns; an
      * older install reads the off default, and a backup never restores it (see [BackupCodec]).
      */
-    val v3PullTrace: Boolean = false
+    val v3PullTrace: Boolean = false,
+    /**
+     * Force the iOS block's dual-SIM look: when on and the device reports one SIM, a second row
+     * mirroring the first is drawn. Appended after [v3PullTrace]; an older install reads the off
+     * default.
+     */
+    val iosForceDualSim: Boolean = false
 ) {
     companion object {
         /** The classic ring drawing (`res/raw/duo_old.riv`), the pre-existing look. */
@@ -476,6 +482,8 @@ object DuoPrefs {
     const val COL_IOS_V3_BETA = "ios_v3_beta"
     /** Debug-only v3 pull-trace switch; appended after [COL_IOS_V3_BETA] in R31, never reordered. */
     const val COL_V3_PULL_TRACE = "v3_pull_trace"
+    /** Force-dual-SIM switch; appended after [COL_V3_PULL_TRACE], never reordered. */
+    const val COL_IOS_FORCE_DUAL_SIM = "ios_force_dual_sim"
 
     /** Simple mode (the new default): one block; advanced mode positions each piece separately. */
     const val IOS_V3_SIMPLE = "simple"
@@ -593,7 +601,8 @@ object DuoPrefs {
         COL_IOS_V3_WIFI_X, COL_IOS_V3_WIFI_Y, COL_IOS_V3_WIFI_SCALE,
         COL_IOS_V3_BATTERY_X, COL_IOS_V3_BATTERY_Y, COL_IOS_V3_BATTERY_SCALE,
         COL_IOS_V3_BETA,
-        COL_V3_PULL_TRACE
+        COL_V3_PULL_TRACE,
+        COL_IOS_FORCE_DUAL_SIM
     )
 
     /** Landscape columns appended after [PORTRAIT_COLUMNS]. An older module ignores names it does not know. */
@@ -889,7 +898,8 @@ object DuoPrefs {
         iosV3BatteryX = v3Offset(p, key(COL_IOS_V3_BATTERY_X)),
         iosV3BatteryY = v3Offset(p, key(COL_IOS_V3_BATTERY_Y)),
         iosV3BatteryScale = v3Scale(p, key(COL_IOS_V3_BATTERY_SCALE)),
-        v3PullTrace = p.getBoolean(key(COL_V3_PULL_TRACE), false)
+        v3PullTrace = p.getBoolean(key(COL_V3_PULL_TRACE), false),
+        iosForceDualSim = p.getBoolean(key(COL_IOS_FORCE_DUAL_SIM), false)
     )
     }
 
@@ -1096,6 +1106,7 @@ object DuoPrefs {
         putInt(prefix + COL_IOS_V3_BATTERY_Y, settings.iosV3BatteryY)
         putInt(prefix + COL_IOS_V3_BATTERY_SCALE, settings.iosV3BatteryScale)
         putBoolean(prefix + COL_V3_PULL_TRACE, settings.v3PullTrace)
+        putBoolean(prefix + COL_IOS_FORCE_DUAL_SIM, settings.iosForceDualSim)
     }
 
     fun revision(context: Context): Long =

@@ -281,7 +281,9 @@ class DuoSettingsProvider : ContentProvider() {
             // Deprecated beta opt-in placeholder.
             0,
             // Debug-only v3 pull trace, appended last in [DuoPrefs.PORTRAIT_COLUMNS] order.
-            if (settings.v3PullTrace) 1 else 0
+            if (settings.v3PullTrace) 1 else 0,
+            // Force-dual-SIM switch, appended after the pull trace.
+            if (settings.iosForceDualSim) 1 else 0
         )
     }
 }

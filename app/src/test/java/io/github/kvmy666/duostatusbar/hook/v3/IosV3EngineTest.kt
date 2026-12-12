@@ -748,6 +748,61 @@ class IosV3EngineTest {
     }
 
     @Test
+    fun `force dual sim mirrors a single sim row live and leaves a dual sim row alone`() {
+        val singleSim = FakeGateway(
+            raw(
+                sims = listOf(
+                    IosV3RawSim(
+                        slot = 1,
+                        subId = 101,
+                        level = 4,
+                        service = IosV3Service.IN_SERVICE,
+                        dataSub = true
+                    )
+                )
+            )
+        )
+        val engine = build(gateway = singleSim, prover = { true })
+        enterIos()
+        val host = HostBatteryMeterView(context)
+        val row = hostRow(host)
+        assertTrue(engine.start())
+        assertEquals(AttachResult.Attached, engine.attach(IosV3Surface.HOME, row, host))
+        val renderer = engine.rendererForTest()!!
+        assertFalse(renderer.contentDescription.toString().contains("SIM 2"))
+
+        engine.setForceDualSim(true)
+
+        assertTrue(
+            "the mirrored row reaches the renderer: ${renderer.contentDescription}",
+            renderer.contentDescription.toString().contains("SIM 2, 4 of 4 bars")
+        )
+
+        engine.setForceDualSim(false)
+
+        assertFalse(renderer.contentDescription.toString().contains("SIM 2"))
+
+        val dualSim = FakeGateway(raw())
+        val dualEngine = build(gateway = dualSim, prover = { true })
+        engine.stop()
+        this.engine = dualEngine
+        val dualHost = HostBatteryMeterView(context)
+        val dualRow = hostRow(dualHost)
+        assertTrue(dualEngine.start())
+        assertEquals(AttachResult.Attached, dualEngine.attach(IosV3Surface.HOME, dualRow, dualHost))
+        val dualRenderer = dualEngine.rendererForTest()!!
+        val before = dualRenderer.contentDescription.toString()
+
+        dualEngine.setForceDualSim(true)
+
+        assertEquals(
+            "a real dual-SIM row is never rewritten",
+            before,
+            dualRenderer.contentDescription.toString()
+        )
+    }
+
+    @Test
     fun `thirty rapid settings changes update the host once each and do not oscillate the row`() {
         val engine = build(prover = { true })
         enterIos()
