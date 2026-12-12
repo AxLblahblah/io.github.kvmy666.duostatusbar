@@ -71,18 +71,16 @@ class IosR5LabelStripTest {
             (label.left - (cellRight + 1)).toFloat(),
             2f
         )
-        // The 54.04-unit gap was measured to the old body left edge; the A17 batterymeter is
-        // CONTAIN-fitted into the same seat and is height-limited (12 x 20 into 207.2 x 100 ->
-        // fit 5), so its 60-unit-wide body is centred in the seat and its ink starts
+        // The 54.04-unit gap was measured to the old body left edge; the A17 unified battery is
+        // CONTAIN-fitted into the same seat and is height-limited (24 x 12.5 ink into 207.2 x 100 ->
+        // fit 8), so its 192-unit-wide ink (cap left edge included) is centred in the seat and starts
         // (seatW - glyphW) / 2 units right of BODY_LEFT.
         val b = IosGeometry.Battery
         val seatW = b.CAP_LEFT + b.CAP_W - b.BODY_LEFT
-        val batteryFit = minOf(
-            seatW / Android17Glyphs.BATTERY_INK_RIGHT,
-            b.BODY_H / Android17Glyphs.BATTERY_INK_BOTTOM
-        )
-        val a17BatteryLeft = b.BODY_LEFT +
-            (seatW - Android17Glyphs.BATTERY_INK_RIGHT * batteryFit) / 2f
+        val batteryDesignW = Android17Glyphs.BATTERY_INK_RIGHT - Android17Glyphs.BATTERY_INK_LEFT
+        val batteryDesignH = Android17Glyphs.BATTERY_INK_BOTTOM - Android17Glyphs.BATTERY_INK_TOP
+        val batteryFit = minOf(seatW / batteryDesignW, b.BODY_H / batteryDesignH)
+        val a17BatteryLeft = b.BODY_LEFT + (seatW - batteryDesignW * batteryFit) / 2f
         assertEquals(
             "label ink right -> battery body left",
             (IosGeometry.Strip.LABEL_BATTERY_GAP + (a17BatteryLeft - b.BODY_LEFT)) * scale,

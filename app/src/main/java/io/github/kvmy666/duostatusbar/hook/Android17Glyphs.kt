@@ -13,10 +13,11 @@ import android.graphics.Path
  * - Cellular: packages/SettingsLib/res/drawable/ic_mobile_0..4_4_bar.xml, the vectors
  *   SignalDrawable wraps (ic_mobile_level_list), viewport 16 x 12. Four rounded bars;
  *   the first `level` bars are full, the rest keep the source's 0.45 fill alpha ([Bar]).
- * - Battery: the framework batterymeter config strings (core/res/res/values/config.xml)
- *   that ThemedBatteryDrawable loads - config_batterymeterPerimeterPath, the bolt and the
- *   power-save plus - on the 12 x 20 batterymeter canvas ([BATTERY_PERIMETER], [BATTERY_BOLT],
- *   [BATTERY_PLUS]); the fill mask is applied as the BATTERY_FILL_* rect.
+ * - Battery: the unified status bar battery that BatteryMeterView draws when NewStatusBarIcons
+ *   is enabled (packages/SystemUI battery unified/BatteryLayersDrawable): the frame path string
+ *   R.string.battery_unified_frame_path_string and the cap path from battery_unified_frame.xml,
+ *   both on the 24 x 14 canvas ([BATTERY_UNIFIED_FRAME], [BATTERY_UNIFIED_CAP]); the fill and its
+ *   CLEAR stroke gap live in the renderer as BatteryFillDrawable constants.
  *
  * Contour winding is preserved. Do not edit the tables by hand; regenerate them from the
  * vectors instead.
@@ -373,45 +374,36 @@ internal object Android17Glyphs {
     )
 
     // -----------------------------------------------------------------------------------------
-    // The battery meter, extracted verbatim from the android17-release framework config strings
-    // that ThemedBatteryDrawable loads (core/res/res/values/config.xml; all on the 12 x 20
-    // batterymeter canvas):
-    // - BATTERY_PERIMETER: config_batterymeterPerimeterPath - the body outline (rounded corners,
-    //   top nub) plus the inner opening as a second, opposite-wound subpath, so the WINDING fill
-    //   leaves the wall as a ring.
-    // - BATTERY_BOLT: config_batterymeterBoltPath, knocked out of the body while charging.
-    // - BATTERY_PLUS: config_batterymeterPowersavePath, the power-save plus sign.
-    // The fill mask (config_batterymeterFillMask) is the plain rect (2,4)-(10,18); it is applied
-    // through the BATTERY_FILL_* constants below because ThemedBatteryDrawable fills it as a
-    // bottom-up level rect, not a contour.
-    val BATTERY_PERIMETER: Array<Contour> = arrayOf(
-        Contour(floatArrayOf(                    3.5f, 2f, 1f, 3.5f, 2f, 1f, 1.33f, 2f, 2f, 0.6f, 2f, 0f, 2.6f, 0f, 3.33f, 1f, 0f, 13f, 1f, 0f, 18.67f, 2f, 0f, 19.4f,
-                    0.6f, 20f, 1.33f, 20f, 1f, 10.66f, 20f, 2f, 11.4f, 20f, 12f, 19.4f, 12f, 18.67f, 1f, 12f, 13f, 1f, 12f, 3.33f, 2f,
-                    12f, 2.6f, 11.4f, 2f, 10.67f, 2f, 1f, 8.5f, 2f, 1f, 8.5f, 0f, 1f, 3.5f, 0f, 1f, 3.5f, 2f)),
-        Contour(floatArrayOf(                    2f, 18f, 1f, 2f, 11f, 1f, 2f, 4f, 1f, 10f, 4f, 1f, 10f, 13f, 1f, 10f, 18f, 1f, 2f, 18f, 1f, 2f, 18f, 1f, 2f, 18f))
+    // The battery meter is the Android 17 unified status bar battery (packages/SystemUI battery
+    // unified/BatteryLayersDrawable + BatteryFillDrawable, the drawable behind NewStatusBarIcons),
+    // extracted verbatim from its sources, all on the 24 x 14 canvas:
+    // - BATTERY_UNIFIED_FRAME: R.string.battery_unified_frame_path_string, the stroked body outline.
+    // - BATTERY_UNIFIED_CAP: the cap path baked into battery_unified_frame.xml.
+    // - battery_unified_frame_bg.xml fills the same frame path as the gutter behind the fill.
+    // - BatteryFillDrawable fills right-anchored inside the frame and carves the gap to the stroke
+    //   with a CLEAR stroke of the same path: width 1.5 + 2 x fillInset, fillInset 1.5 without
+    //   foreground content (percent text) and 0 with it.
+    val BATTERY_UNIFIED_FRAME: Array<Contour> = arrayOf(
+        Contour(floatArrayOf(                    2.75f, 3f, 2f, 2.75f, 1.757f, 3.757f, 0.75f, 5f, 0.75f, 1f, 20f, 0.75f, 2f, 21.795f, 0.75f, 23.25f, 2.205f, 23.25f,
+                    4f, 1f, 23.25f, 10f, 2f, 23.25f, 11.795f, 21.795f, 13.25f, 20f, 13.25f, 1f, 5f, 13.25f, 2f, 3.757f, 13.25f, 2.75f,
+                    12.243f, 2.75f, 11f, 1f, 2.75f, 3f, 1f, 2.75f, 3f,))
     )
-    val BATTERY_BOLT: Array<Contour> = arrayOf(
-        Contour(floatArrayOf(                    5f, 17.5f, 1f, 5f, 12f, 1f, 3f, 12f, 1f, 7f, 4.5f, 1f, 7f, 10f, 1f, 9f, 10f, 1f, 5f, 17.5f, 1f, 5f, 17.5f))
-    )
-    val BATTERY_PLUS: Array<Contour> = arrayOf(
-        Contour(floatArrayOf(                    9f, 10f, 1f, 7f, 10f, 1f, 7f, 8f, 1f, 5f, 8f, 1f, 5f, 10f, 1f, 3f, 10f, 1f, 3f, 12f, 1f, 5f, 12f, 1f, 5f, 14f, 1f,
-                    7f, 14f, 1f, 7f, 12f, 1f, 9f, 12f, 1f, 9f, 10f))
+    val BATTERY_UNIFIED_CAP: Array<Contour> = arrayOf(
+        Contour(floatArrayOf(                    0f, 4f, 2f, 0f, 3.448f, 0.448f, 3f, 1f, 3f, 1f, 1.5f, 3f, 1f, 1.5f, 11f, 1f, 1f, 11f, 2f, 0.448f, 11f, 0f, 10.552f,
+                    0f, 10f, 1f, 0f, 4f, 1f, 0f, 4f,))
     )
 
-    /** Design ink box of the batterymeter canvas. */
+    // The unified battery's ink bounds on the 24 x 14 canvas (frame path y 0.75..13.25, cap x 0..1.5).
     const val BATTERY_INK_LEFT = 0f
-    const val BATTERY_INK_TOP = 0f
-    const val BATTERY_INK_RIGHT = 12f
-    const val BATTERY_INK_BOTTOM = 20f
+    const val BATTERY_INK_TOP = 0.75f
+    const val BATTERY_INK_RIGHT = 24f
+    const val BATTERY_INK_BOTTOM = 13.25f
 
-    /** config_batterymeterFillMask: the interior the level rect fills bottom-up. */
-    const val BATTERY_FILL_LEFT = 2f
-    const val BATTERY_FILL_TOP = 4f
-    const val BATTERY_FILL_RIGHT = 10f
-    const val BATTERY_FILL_BOTTOM = 18f
-
-    /** ThemedBatteryDrawable's fill-protection stroke around the charging bolt, in canvas units. */
-    const val BATTERY_BOLT_STROKE = 3f
+    // BatteryFillDrawable companion constants: the fill gutter and the frame stroke width.
+    const val BATTERY_FILL_LEFT = 3.5f
+    const val BATTERY_FILL_RIGHT = 22.5f
+    const val BATTERY_FILL_INSET = 1.5f
+    const val BATTERY_FRAME_STROKE = 1.5f
 
     /** Builds the winding fill path for a contour list. */
     fun fillPath(contours: Array<Contour>): Path {

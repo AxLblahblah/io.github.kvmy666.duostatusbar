@@ -240,7 +240,8 @@ class IosBlockRendererTest {
         val state = state(level = 60, charging = true, plugged = true, status = 2)
         val metrics = metrics(state, percentInside = false)
         val battery = metrics.pieces.first { it.piece == IosV3Piece.BATTERY }.inkRect
-        val fill = RectF(battery.left, battery.top, battery.left + battery.width() * 0.5f, battery.bottom)
+        // The unified battery's fill anchors at the right edge, so the state colour is checked there.
+        val fill = RectF(battery.centerX(), battery.top, battery.right, battery.bottom)
         assertTrue(hasColor(render(state, metrics, percentInside = false), fill, IosMapping.COLOR_CHARGING))
     }
 
@@ -249,7 +250,8 @@ class IosBlockRendererTest {
         val state = state(level = 60, powerSave = true, status = 3)
         val metrics = metrics(state, percentInside = false)
         val battery = metrics.pieces.first { it.piece == IosV3Piece.BATTERY }.inkRect
-        val fill = RectF(battery.left, battery.top, battery.left + battery.width() * 0.5f, battery.bottom)
+        // The unified battery's fill anchors at the right edge, so the state colour is checked there.
+        val fill = RectF(battery.centerX(), battery.top, battery.right, battery.bottom)
         assertTrue(hasColor(render(state, metrics, percentInside = false), fill, IosMapping.COLOR_SAVER))
     }
 
@@ -258,7 +260,8 @@ class IosBlockRendererTest {
         val state = state(level = 10, status = 3)
         val metrics = metrics(state, percentInside = false)
         val battery = metrics.pieces.first { it.piece == IosV3Piece.BATTERY }.inkRect
-        val fill = RectF(battery.left, battery.top, battery.left + battery.width() * 0.5f, battery.bottom)
+        // The unified battery's fill anchors at the right edge, so the state colour is checked there.
+        val fill = RectF(battery.centerX(), battery.top, battery.right, battery.bottom)
         assertTrue(hasColor(render(state, metrics, percentInside = false), fill, IosMapping.COLOR_LOW))
     }
 
