@@ -240,10 +240,18 @@ class IosBlockRendererTest {
         val state = state(level = 60, charging = true, plugged = true, status = 2)
         val metrics = metrics(state, percentInside = false)
         val battery = metrics.pieces.first { it.piece == IosV3Piece.BATTERY }.inkRect
-        // The device battery covers the whole body with the state colour, so it is checked on the
-        // fill side (left half).
+        // The device paints the state colour as the level fill, so it shows on the filled left
+        // side and must stay off the gutter behind the empty right side.
         val fill = RectF(battery.left, battery.top, battery.centerX(), battery.bottom)
-        assertTrue(hasColor(render(state, metrics, percentInside = false), fill, IosMapping.COLOR_CHARGING))
+        val bitmap = render(state, metrics, percentInside = false)
+        assertTrue(hasColor(bitmap, fill, IosMapping.COLOR_CHARGING))
+        val empty = RectF(
+            battery.left + battery.width() * 0.7f,
+            battery.top,
+            battery.right,
+            battery.bottom
+        )
+        assertTrue(!hasColor(bitmap, empty, IosMapping.COLOR_CHARGING))
     }
 
     @Test
@@ -251,10 +259,18 @@ class IosBlockRendererTest {
         val state = state(level = 60, powerSave = true, status = 3)
         val metrics = metrics(state, percentInside = false)
         val battery = metrics.pieces.first { it.piece == IosV3Piece.BATTERY }.inkRect
-        // The device battery covers the whole body with the state colour, so it is checked on the
-        // fill side (left half).
+        // The device paints the state colour as the level fill, so it shows on the filled left
+        // side and must stay off the gutter behind the empty right side.
         val fill = RectF(battery.left, battery.top, battery.centerX(), battery.bottom)
-        assertTrue(hasColor(render(state, metrics, percentInside = false), fill, IosMapping.COLOR_SAVER))
+        val bitmap = render(state, metrics, percentInside = false)
+        assertTrue(hasColor(bitmap, fill, IosMapping.COLOR_SAVER))
+        val empty = RectF(
+            battery.left + battery.width() * 0.7f,
+            battery.top,
+            battery.right,
+            battery.bottom
+        )
+        assertTrue(!hasColor(bitmap, empty, IosMapping.COLOR_SAVER))
     }
 
     @Test
@@ -262,10 +278,18 @@ class IosBlockRendererTest {
         val state = state(level = 10, status = 3)
         val metrics = metrics(state, percentInside = false)
         val battery = metrics.pieces.first { it.piece == IosV3Piece.BATTERY }.inkRect
-        // The device battery covers the whole body with the state colour, so it is checked on the
-        // fill side (left half).
+        // The device paints the state colour as the level fill, so it shows on the filled left
+        // side and must stay off the gutter behind the empty right side.
         val fill = RectF(battery.left, battery.top, battery.centerX(), battery.bottom)
-        assertTrue(hasColor(render(state, metrics, percentInside = false), fill, IosMapping.COLOR_LOW))
+        val bitmap = render(state, metrics, percentInside = false)
+        assertTrue(hasColor(bitmap, fill, IosMapping.COLOR_LOW))
+        val empty = RectF(
+            battery.left + battery.width() * 0.7f,
+            battery.top,
+            battery.right,
+            battery.bottom
+        )
+        assertTrue(!hasColor(bitmap, empty, IosMapping.COLOR_LOW))
     }
 
     @Test

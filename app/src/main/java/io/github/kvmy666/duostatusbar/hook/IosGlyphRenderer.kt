@@ -29,10 +29,10 @@ import kotlin.math.roundToInt
  * with a separate right cap on a 27 x 13.5 canvas, decoded from the uploaded A17 SystemUI APK),
  * fitted CONTAIN-centred into the battery seat. Its BatteryColors live here: the gutter is the body
  * silhouette filled with 45% ink on a dark bar / 20% on a light one (55% under the percent digits),
- * the level fill is a solid-ink rounded rect left-anchored across the body and cut sharply at
- * `24 x level`, the cap takes the body colour, solid state fills (charging green, power-save
- * yellow, low red, plugged grey) cover the whole body, and the device bolt and percent digit
- * glyphs draw at 75% contrast ink.
+ * the level fill is a rounded rect left-anchored across the body and cut sharply at
+ * `ceil(24 x level)` carrying the profile colour (solid ink, charging green, power-save yellow,
+ * low red, plugged grey), the whole body takes the profile colour only when the battery is full,
+ * the cap follows the body, and the device bolt and percent digit glyphs draw at 75% contrast ink.
  *
  * Dual SIM has two artboards besides the full block: when a per-slot row draws only the compressed
  * data bars or only the other SIM's indicator, the renderer uses the row artboard added to
@@ -77,8 +77,9 @@ internal object IosGlyphRenderer {
      *
      * [alpha] multiplies every drawn colour's own alpha. [overrideTint] only sets the battery's theme
      * polarity (via [IosGeometry.isDarkInk]) and tints Wi-Fi and cellular; every battery colour comes
-     * from the device's own BatteryColors: 45%/55% ink gutter, solid ink fill, the fixed state fills
-     * ([IosVisual.batteryFillColor]) and 75% contrast percent digits.
+     * from the device's own BatteryColors: the ink gutter, the level-clipped profile fill (whole body
+     * only when full), the fixed state fills ([IosVisual.batteryFillColor]) and 75% contrast percent
+     * digits.
      * A hidden visual, a zero/negative box or a non-positive scale draws nothing.
      */
     fun draw(
@@ -147,11 +148,10 @@ internal object IosGlyphRenderer {
         // white; dark ink (light bar) = light theme: gutter 20% black, fill solid black.
         val lightInk = !IosGeometry.isDarkInk(overrideTint ?: v.tint)
         val gutterColor = if (lightInk) Color.WHITE else Color.BLACK
-        val inkColor = if (lightInk) Color.WHITE else Color.BLACK
 
         val level = v.batteryLevel.coerceIn(0f, 1f)
         val stateFill = v.batteryState != IosBatteryState.NORMAL
-        val bodyColor = if (stateFill) v.batteryFillColor else inkColor
+        val isFull = level >= 1f
 
         // The 27 x 13.5 Compose battery canvas (body + gap + cap), CONTAIN-fitted and centred into
         // the promised seat box.
@@ -179,26 +179,35 @@ internal object IosGlyphRenderer {
         val bodyTop = ty
         val bodyRight = bodyLeft + g.BATTERY_BODY_RIGHT * scale
         val bodyBottom = ty + g.BATTERY_BODY_BOTTOM * scale
-        val fillEdge = bodyLeft + g.BATTERY_BODY_RIGHT * level * scale
+        // The device's scaledLevel: the clip edge is ceil(level / 100 * innerWidth).
+        val fillEdge = bodyLeft + kotlin.math.ceil(g.BATTERY_BODY_RIGHT * level) * scale
 
-        // The body: the solid state colour whenever the device shows one (charging, power save,
-        // low, plugged), otherwise the BatteryColors background - 45% ink, raised to 55% when the
-        // percent digits sit on it (backgroundWithGlyph).
-        fill.color = when {
-            stateFill -> withAlpha(v.batteryFillColor, 1f, alpha)
-            v.percentInside -> withAlpha(gutterColor, 0.55f, alpha)
-            else -> withAlpha(gutterColor, 0.45f, alpha)
+        // The device's getBatteryFrameColor: only a full battery paints the whole body (and cap)
+        // with the profile fill; otherwise the body keeps the BatteryColors background - 45% ink,
+        // raised to 55% when the percent digits sit on it (backgroundWithGlyph) - and every state
+        // colour (charging green, power-save yellow, low red, plugged grey) rides the level fill
+        // instead, leaving the dark gutter behind it.
+        val gutterAlpha = when {
+            lightInk -> if (v.percentInside) 0.55f else 0.45f
+            !stateFill && v.percentInside -> 0.55f
+            else -> 0.20f
         }
+        val frameColor = if (isFull) {
+            withAlpha(v.batteryFillColor, 1f, alpha)
+        } else {
+            withAlpha(gutterColor, gutterAlpha, alpha)
+        }
+        fill.color = frameColor
         canvas.drawPath(body, fill)
 
         // The level fill: a rounded rect (r = 4) spanning the full body height, its unfilled right
-        // part clipped away - exactly the Compose clipRect(Difference) + drawRoundRect, so the left
-        // edge keeps the body's rounded corners and the fill edge is a sharp vertical cut.
-        if (!stateFill && level > 0f) {
+        // part clipped away - exactly the Compose clipRect + drawRoundRect, so the left edge keeps
+        // the body's rounded corners and the fill edge is a sharp vertical cut.
+        if (!isFull && level > 0f) {
             val fillLayer = canvas.saveLayer(null, null)
             canvas.clipRect(bodyLeft, bodyTop, fillEdge, bodyBottom)
             canvas.clipPath(body)
-            fill.color = withAlpha(inkColor, 1f, alpha)
+            fill.color = withAlpha(v.batteryFillColor, 1f, alpha)
             canvas.drawRoundRect(
                 bodyLeft, bodyTop, bodyRight, bodyBottom,
                 g.BATTERY_BODY_RADIUS * scale, g.BATTERY_BODY_RADIUS * scale,
@@ -207,25 +216,22 @@ internal object IosGlyphRenderer {
             canvas.restoreToCount(fillLayer)
         }
 
-        // The cap takes the body colour while there is a level, the background tone at empty.
-        if (stateFill || level > 0f) {
-            fill.color = withAlpha(bodyColor, 1f, alpha)
-        } else {
-            fill.color = withAlpha(gutterColor, 0.45f, alpha)
-        }
+        // The cap follows the same getBatteryFrameColor rule as the body.
+        fill.color = frameColor
         canvas.drawPath(cap, fill)
 
-        // Glyph ink: white at 75% over a solid state fill, otherwise BatteryColors' digits colour
-        // (75% black on a dark bar, 90% white on a light one).
+        // Glyph ink: the non-default colour profiles draw their digits in 75% black in both
+        // themes; the default profile keeps the theme's digits colour (75% black on a dark bar,
+        // 90% white on a light one).
         val glyphColour = if (stateFill) {
-            withAlpha(Color.WHITE, 0.75f, alpha)
+            withAlpha(Color.BLACK, 0.75f, alpha)
         } else {
             withAlpha(if (lightInk) Color.BLACK else Color.WHITE, if (lightInk) 0.75f else 0.9f, alpha)
         }
 
-        // The device bolt, drawn whenever the state shows one.
+        // The device bolt, drawn whenever the state shows one, in the attribution colour.
         if (v.boltOpacity > 0f) {
-            fill.color = glyphColour
+            fill.color = withAlpha(if (lightInk) Color.WHITE else Color.BLACK, v.boltOpacity, alpha)
             canvas.drawPath(g.fillPath(g.BATTERY_BOLT).apply { transform(toArtboard) }, fill)
         }
 
