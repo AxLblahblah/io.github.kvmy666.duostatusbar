@@ -11,21 +11,27 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The one vector implementation of the iOS glyphs.
+ * The one vector implementation of the iOS status bar glyphs.
  *
  * Both runtime consumers call [draw]: [IosCanvasView] paints it into a normal view, and
  * [IosGlyphDrawable] paints it into a [android.graphics.drawable.Drawable] that replaces the stock
- * drawable in place. The shapes and colours are the ones the Rive scene `rive/ios/scene.rml` repeats
- * from [IosGeometry]; nothing is invented here. A change to one consumer therefore cannot drift from
- * the other (`IosDrawableParityTest`).
+ * drawable in place, so a change to one consumer cannot drift from the other
+ * (`IosDrawableParityTest`).
  *
  * Every glyph is laid out in artboard units and fitted with `min(w/W, h/H)`, centred, exactly like
  * Rive's `Fit.CONTAIN` + `Alignment.CENTER` and like the old [IosCanvasView] drawing.
  *
+ * The Wi-Fi and cellular glyph BODIES are the Android 17 framework-res status-bar icons
+ * ([Android17Glyphs], traced from the SystemUI-Mod overlay vectors). Each icon's design ink box is
+ * fitted CONTAIN-centred into the [IosGeometry.inkBox] the iOS layout promises, so every downstream
+ * ink-box placement (including the v3 block rows) keeps landing on the drawn ink. The battery keeps
+ * the iOS seat and state model but takes the Android body shape: a small-corner-radius rounded rect
+ * and a plain rounded nub instead of the stadium body and half-capsule.
+ *
  * Dual SIM has two artboards besides the full block: when a per-slot row draws only the compressed
- * data bars or only the other SIM's dots, the renderer uses the row artboard added to
+ * data bars or only the other SIM's indicator, the renderer uses the row artboard added to
  * [IosGeometry.Cell] so the row fills its stock slot. The full artboard remains the design source for
- * the stacked `BOTH` block.
+ * the stacked `BOTH` block; the other SIM's row renders as a second Android bars icon.
  */
 internal object IosGlyphRenderer {
 
@@ -129,6 +135,11 @@ internal object IosGlyphRenderer {
 
     // ------------------------------------------------------------------------------- battery
 
+    /** Android 17 battery shape: a small-radius body and a plain rounded nub. */
+    private const val A17_BODY_RADIUS = 9f
+    private const val A17_CAP_H = 50f
+    private const val A17_CAP_RADIUS = 2f
+
     private fun drawBattery(canvas: Canvas, v: IosVisual, alpha: Float, overrideTint: Int?) {
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
         val b = IosGeometry.Battery
@@ -162,9 +173,10 @@ internal object IosGlyphRenderer {
         val layer = if (knockout) canvas.saveLayer(null, null) else -1
         try {
             // Uncharged remainder: one rounded body at the luminance alpha. It is NEUTRAL ink (the
-            // bar tint), not the fixed state colour.
+            // bar tint), not the fixed state colour. The corner radius is the Android 17 one, not
+            // the iOS stadium radius.
             val remainder = Path().apply {
-                addRoundRect(body, b.BODY_RADIUS, b.BODY_RADIUS, Path.Direction.CW)
+                addRoundRect(body, A17_BODY_RADIUS, A17_BODY_RADIUS, Path.Direction.CW)
             }
             fill.color = withAlpha(tint, remainderAlpha, alpha)
             canvas.drawPath(remainder, fill)
@@ -183,17 +195,21 @@ internal object IosGlyphRenderer {
             )
             canvas.restore()
 
-            // Separate half-capsule nub (flat left, round right), same neutral ink as the remainder;
-            // full ink at 100 %.
-            val nub = Path().apply {
-                val points = b.CAP_POINTS
-                moveTo(points[0], points[1])
-                for (i in 2 until points.size step 2) lineTo(points[i], points[i + 1])
-                close()
-            }
+            // Separate rounded-rect nub, same neutral ink as the remainder; full ink at 100 %. It
+            // keeps the iOS nub's seat ([CAP_LEFT], [IosGeometry.Battery.CAP_H] centre) but takes
+            // the Android 17 proportions.
+            val nubTop = b.CAP_TOP + (b.CAP_H - A17_CAP_H) / 2f
             val nubFactor = if (v.batteryLevel >= 1f) 1f else remainderAlpha
             fill.color = withAlpha(tint, nubFactor, alpha)
-            canvas.drawPath(nub, fill)
+            canvas.drawRoundRect(
+                b.CAP_LEFT,
+                nubTop,
+                b.CAP_LEFT + b.CAP_W,
+                nubTop + A17_CAP_H,
+                A17_CAP_RADIUS,
+                A17_CAP_RADIUS,
+                fill
+            )
 
             if (v.percentInside) {
                 // LOW/CHARGING/CHARGING_SAVER: solid white digits. NORMAL/SAVER/PLUGGED_NOT_CHARGING:
@@ -287,44 +303,21 @@ internal object IosGlyphRenderer {
             IosWifiSlot.Wifi -> Unit
         }
 
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-        val tint = overrideTint ?: v.tint
-        val w = IosGeometry.Wifi
-        val level = v.wifiLevel.roundToInt().coerceIn(0, 3)
-        val cx = w.CENTRE_X
-        val cy = w.CENTRE_Y
-
-        arc(
-            canvas, stroke, cx, cy,
-            radius = w.OUTER_RADIUS,
-            thickness = w.OUTER_STROKE,
-            trimEnd = w.OUTER_TRIM_END,
-            trimOffset = w.OUTER_TRIM_OFFSET,
-            colour = withAlpha(tint, w.OUTER_ALPHA[level], alpha)
+        // Android 17 has five levels; the module's 0..3 spreads across them.
+        val level = (v.wifiLevel * 4f / 3f).roundToInt().coerceIn(0, 4)
+        val target = IosGeometry.inkBox(IosIconKind.WIFI, v)
+        drawContours(
+            canvas,
+            Android17Glyphs.WIFI[level],
+            design = RectF(
+                Android17Glyphs.WIFI_INK_LEFT,
+                Android17Glyphs.WIFI_INK_TOP,
+                Android17Glyphs.WIFI_INK_RIGHT,
+                Android17Glyphs.WIFI_INK_BOTTOM
+            ),
+            target = RectF(target.left, target.top, target.right, target.bottom),
+            colour = withAlpha(overrideTint ?: v.tint, 1f, alpha)
         )
-        arc(
-            canvas, stroke, cx, cy,
-            radius = w.INNER_RADIUS,
-            thickness = w.INNER_STROKE,
-            trimEnd = w.INNER_TRIM_END,
-            trimOffset = w.INNER_TRIM_OFFSET,
-            colour = withAlpha(tint, w.INNER_ALPHA[level], alpha)
-        )
-
-        // The dot is not part of the level ramp; it stays at full tint.
-        val dot = Path().apply {
-            val points = w.DOT_POINTS
-            moveTo(points[0], points[1])
-            for (i in 2 until points.size step 2) lineTo(points[i], points[i + 1])
-            close()
-        }
-        fill.color = withAlpha(tint, 1f, alpha)
-        canvas.drawPath(dot, fill)
     }
 
     /**
@@ -349,105 +342,107 @@ internal object IosGlyphRenderer {
         }
     }
 
-    private fun arc(
-        canvas: Canvas,
-        stroke: Paint,
-        cx: Float,
-        cy: Float,
-        radius: Float,
-        thickness: Float,
-        trimEnd: Float,
-        trimOffset: Float,
-        colour: Int
-    ) {
-        val bounds = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
-        stroke.color = colour
-        stroke.strokeWidth = thickness
-        // Rive fractions run clockwise from 12 o'clock; Android's 0deg is 3 o'clock.
-        val start = -90f + trimOffset * 360f
-        canvas.drawArc(bounds, start, trimEnd * 360f, false, stroke)
-    }
-
     // ----------------------------------------------------------------------------------- cell
 
     private fun drawCell(canvas: Canvas, v: IosVisual, alpha: Float, overrideTint: Int?) {
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
         val c = IosGeometry.Cell
         val tint = overrideTint ?: v.tint
 
         if (v.cellMode == IosCellMode.SINGLE) {
-            // SINGLE draws the four tall bars in the full artboard; the dot row is hidden. The
-            // baseline is the named SINGLE_BAR_BOTTOM (93.9), so bar 4's top is exactly TOP.
-            drawBars(
-                canvas, fill, v, c.SINGLE_BAR_HEIGHTS, c.BAR_W, c.SINGLE_BAR_BOTTOM,
-                c.PITCH, c.CORNER_RADIUS, tint, alpha
+            // SINGLE draws the bars in the full artboard; the second row is hidden. The baseline is
+            // the named SINGLE_BAR_BOTTOM (93.9), so bar 4's top is exactly TOP.
+            drawCellBars(
+                canvas, v.cellBars,
+                RectF(c.LEFT, c.TOP, c.LEFT + c.BLOCK_W, c.SINGLE_BAR_BOTTOM),
+                tint, alpha
             )
             return
         }
 
         when (v.cellRole) {
-            // A per-slot DATA row uses the compressed bar row artboard, with no dots.
-            IosCellRole.DATA -> drawBars(
-                canvas, fill, v, c.DUAL_BAR_HEIGHTS, c.DUAL_BAR_W, c.TOP + c.DUAL_ROW_H,
-                c.DUAL_PITCH, c.DUAL_CORNER_RADIUS, tint, alpha
+            // A per-slot DATA row uses the compressed bar row artboard, with no second row.
+            IosCellRole.DATA -> drawCellBars(
+                canvas, v.cellBars,
+                RectF(c.LEFT, c.TOP, c.LEFT + c.DUAL_BLOCK_W, c.TOP + c.DUAL_ROW_H),
+                tint, alpha
             )
-            // A per-slot OTHER row uses the dot row artboard: translate the absolute dot coordinates
-            // to the top of that artboard and draw no bars.
-            IosCellRole.OTHER -> {
-                val saved = canvas.save()
-                canvas.translate(0f, c.otherRowOffsetY())
-                drawDots(canvas, fill, v, tint, alpha)
-                canvas.restoreToCount(saved)
-            }
-            // The stacked block keeps the full artboard: bars on top, dots below.
+            // A per-slot OTHER row uses the dot row artboard; Android 17 has no dots glyph, so the
+            // other SIM renders as a second bars icon fitted into that row's box.
+            IosCellRole.OTHER -> drawCellBars(
+                canvas, v.cellDots,
+                RectF(c.LEFT, c.TOP, c.LEFT + 3f * c.DUAL_PITCH + c.DOT_W, c.TOP + c.DOT_H),
+                tint, alpha
+            )
+            // The stacked block keeps the full artboard: bars on top, the second SIM below.
             IosCellRole.BOTH -> {
-                drawBars(
-                    canvas, fill, v, c.DUAL_BAR_HEIGHTS, c.DUAL_BAR_W, c.TOP + c.DUAL_ROW_H,
-                    c.DUAL_PITCH, c.DUAL_CORNER_RADIUS, tint, alpha
+                drawCellBars(
+                    canvas, v.cellBars,
+                    RectF(c.LEFT, c.TOP, c.LEFT + c.DUAL_BLOCK_W, c.TOP + c.DUAL_ROW_H),
+                    tint, alpha
                 )
-                drawDots(canvas, fill, v, tint, alpha)
+                drawCellBars(
+                    canvas, v.cellDots,
+                    RectF(c.LEFT, c.DOT_TOP, c.LEFT + 3f * c.DUAL_PITCH + c.DOT_W, c.DOT_TOP + c.DOT_H),
+                    tint, alpha
+                )
             }
         }
     }
 
-    private fun drawBars(
+    /** One Android 17 bars icon, its level taken from [levelValue], fitted into [target]. */
+    private fun drawCellBars(
         canvas: Canvas,
-        fill: Paint,
-        v: IosVisual,
-        heights: FloatArray,
-        columnW: Float,
-        barBottom: Float,
-        pitch: Float,
-        radius: Float,
+        levelValue: Float,
+        target: RectF,
         tint: Int,
         alpha: Float
     ) {
-        val c = IosGeometry.Cell
-        val bars = v.cellBars.coerceIn(0f, 4f)
-        for (i in 0 until 4) {
-            val active = i < bars
-            fill.color = withAlpha(tint, if (active) 1f else c.INACTIVE_ALPHA, alpha)
-            val left = c.LEFT + i * pitch
-            val top = barBottom - heights[i]
-            canvas.drawRoundRect(left, top, left + columnW, barBottom, radius, radius, fill)
+        val level = levelValue.roundToInt().coerceIn(0, 4)
+        val design = RectF(
+            Android17Glyphs.CELL_INK_LEFT,
+            Android17Glyphs.CELL_INK_TOP,
+            Android17Glyphs.CELL_INK_RIGHT,
+            Android17Glyphs.CELL_INK_BOTTOM
+        )
+        for (bar in Android17Glyphs.CELL[level]) {
+            drawContours(
+                canvas,
+                arrayOf(bar.contour),
+                design = design,
+                target = target,
+                colour = withAlpha(tint, bar.alpha, alpha)
+            )
         }
     }
 
-    private fun drawDots(canvas: Canvas, fill: Paint, v: IosVisual, tint: Int, alpha: Float) {
-        val c = IosGeometry.Cell
-        val dots = v.cellDots.coerceIn(0f, 4f)
-        for (i in 0 until 4) {
-            val active = i < dots
-            fill.color = withAlpha(tint, if (active) 1f else c.INACTIVE_ALPHA, alpha)
-            val cx = c.dotCenterX(i)
-            val cy = c.dotCenterY()
-            canvas.drawOval(
-                cx - c.DOT_W / 2f,
-                cy - c.DOT_H / 2f,
-                cx + c.DOT_W / 2f,
-                cy + c.DOT_H / 2f,
-                fill
+    /**
+     * Fills [contours] into [target]: the [design] ink box is scaled with
+     * `min(target.w/design.w, target.h/design.h)` and centred, so the drawn ink lands exactly on the
+     * [IosGeometry.inkBox] the layout promises whenever the aspect ratios allow it.
+     */
+    private fun drawContours(
+        canvas: Canvas,
+        contours: Array<Android17Glyphs.Contour>,
+        design: RectF,
+        target: RectF,
+        colour: Int
+    ) {
+        val scale = min(target.width() / design.width(), target.height() / design.height())
+        if (scale <= 0f || !scale.isFinite()) return
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = colour
+        }
+        val saved = canvas.save()
+        try {
+            canvas.translate(
+                target.centerX() - design.centerX() * scale,
+                target.centerY() - design.centerY() * scale
             )
+            canvas.scale(scale, scale)
+            canvas.drawPath(Android17Glyphs.fillPath(contours), paint)
+        } finally {
+            canvas.restoreToCount(saved)
         }
     }
 
