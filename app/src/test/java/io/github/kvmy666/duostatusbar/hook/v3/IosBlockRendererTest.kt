@@ -306,8 +306,8 @@ class IosBlockRendererTest {
         val bodyMidX = (battery.left + bodyRight) / 2f
         var leftInk = 0
         var rightInk = 0
-        for (y in (battery.top + 2) until (battery.bottom - 2)) {
-            for (x in (battery.left + 2) until (bodyRight.toInt() - 2)) {
+        for (y in battery.top.toInt() + 2 until battery.bottom.toInt() - 2) {
+            for (x in battery.left.toInt() + 2 until bodyRight.toInt() - 2) {
                 val c = bitmap.getPixel(x, y)
                 if (Color.red(c) > 200 && Color.green(c) > 200 && Color.blue(c) > 200) {
                     if (x < bodyMidX) leftInk++ else rightInk++
