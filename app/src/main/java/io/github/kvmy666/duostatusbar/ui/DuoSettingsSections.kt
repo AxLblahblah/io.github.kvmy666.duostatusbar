@@ -501,7 +501,7 @@ private fun SizeAndPositionControls(
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp.coerceAtLeast(1)
     val previewRaw = rawResourceFor(settings.designStyle)
-    // The control speaks the logical 0..100 scale; storage and the module keep the physical size.
+    // The control speaks the physical scale directly: 500 on the slider draws at 500 %.
     val logicalSize = DuoPrefs.physicalToLogical(settings.sizePercent)
     LabelledSlider(
         label = "${stringResource(R.string.settings_size)} $logicalSize%",

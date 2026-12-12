@@ -1373,43 +1373,28 @@ object DuoPrefs {
     fun nearestReveal(ms: Int): Int =
         REVEAL_CHOICES.minByOrNull { kotlin.math.abs(it - ms) } ?: DEFAULT_REVEAL_MS
 
-    // Raised from 200 to 220 so the logical 0..100 scale can reach 10 % past the old ceiling. The
-    // persisted [DuoSettings.sizePercent] stays physical: old 50..200 values remain legal and keep
-    // their pixels.
+    // Raised from 220 to 500 for a 500 % ceiling. The persisted [DuoSettings.sizePercent] stays
+    // physical: old 50..220 values remain legal and keep their pixels.
     /** The physical size range the module draws with and the provider publishes. */
     const val MIN_SIZE = 50
-    const val MAX_SIZE = 220
+    const val MAX_SIZE = 500
 
-    /** The logical 0..100 scale shown by the size control. */
-    const val MIN_LOGICAL_SIZE = 0
-    const val MAX_LOGICAL_SIZE = 100
-
-    private const val LOGICAL_SIZE_RANGE = MAX_LOGICAL_SIZE - MIN_LOGICAL_SIZE
-    private const val PHYSICAL_SIZE_RANGE = MAX_SIZE - MIN_SIZE
+    /** The scale shown by the size control: now one-to-one with the persisted physical value. */
+    const val MIN_LOGICAL_SIZE = MIN_SIZE
+    const val MAX_LOGICAL_SIZE = MAX_SIZE
 
     /**
-     * Maps the control's logical 0..100 value to the physical size persisted for the module:
-     * `physical = 50 + 1.7 * logical`, rounded to the nearest integer. Out-of-range input is
-     * clamped, so 0 is the old smallest (50 %, still visible) and 100 is 220 %.
+     * Maps the control's value to the physical size persisted for the module. The control speaks
+     * the physical scale, so this is the clamped identity: 500 on the slider draws at 500 %, and
+     * old 50..220 values keep their pixels.
      */
-    fun logicalToPhysical(logical: Int): Int {
-        val clamped = logical.coerceIn(MIN_LOGICAL_SIZE, MAX_LOGICAL_SIZE)
-        val physical = MIN_SIZE +
-            (clamped * PHYSICAL_SIZE_RANGE + LOGICAL_SIZE_RANGE / 2) / LOGICAL_SIZE_RANGE
-        return physical.coerceIn(MIN_SIZE, MAX_SIZE)
-    }
+    fun logicalToPhysical(logical: Int): Int = logical.coerceIn(MIN_SIZE, MAX_SIZE)
 
     /**
-     * The inverse of [logicalToPhysical], rounded to the nearest logical step. Used to display an
-     * existing physical size in the control: 176 % shows as 74 %, and old 50..200 values stay
-     * meaningful. Out-of-range input is clamped to the physical range.
+     * The inverse of [logicalToPhysical], used to display an existing physical size in the
+     * control. Out-of-range input is clamped to the physical range.
      */
-    fun physicalToLogical(physical: Int): Int {
-        val clamped = physical.coerceIn(MIN_SIZE, MAX_SIZE)
-        val logical = MIN_LOGICAL_SIZE +
-            ((clamped - MIN_SIZE) * LOGICAL_SIZE_RANGE + PHYSICAL_SIZE_RANGE / 2) / PHYSICAL_SIZE_RANGE
-        return logical.coerceIn(MIN_LOGICAL_SIZE, MAX_LOGICAL_SIZE)
-    }
+    fun physicalToLogical(physical: Int): Int = physical.coerceIn(MIN_SIZE, MAX_SIZE)
 
     const val MAX_UNLOCKED_RING_OFFSET = 200
     const val MAX_INDICATORS_OFFSET = 200

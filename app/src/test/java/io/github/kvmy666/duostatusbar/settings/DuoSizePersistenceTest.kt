@@ -10,8 +10,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Persistence stays physical while the control is logical: an existing 176 % value must read back
- * unchanged and display as 74 %, and changing the design/engine or orientation must not rewrite it.
+ * Persistence stays physical and the control shows the same value: an existing 176 % value must
+ * read back unchanged and display as 176 %, and changing the design/engine or orientation must not
+ * rewrite it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -31,12 +32,12 @@ class DuoSizePersistenceTest {
         val read = DuoPrefs.read(context, DuoOrientation.PORTRAIT)
 
         assertEquals(176, read.sizePercent)
-        assertEquals(74, DuoPrefs.physicalToLogical(read.sizePercent))
+        assertEquals(176, DuoPrefs.physicalToLogical(read.sizePercent))
     }
 
     @Test
     fun `the logical control writes the physical value`() {
-        val physical = DuoPrefs.logicalToPhysical(74)
+        val physical = DuoPrefs.logicalToPhysical(176)
         DuoPrefs.write(context, DuoSettings(sizePercent = physical), DuoOrientation.PORTRAIT)
 
         assertEquals(176, DuoPrefs.read(context, DuoOrientation.PORTRAIT).sizePercent)
@@ -49,7 +50,7 @@ class DuoSizePersistenceTest {
 
     @Test
     fun `the same physical size survives a design or engine change`() {
-        val physical = DuoPrefs.logicalToPhysical(74)
+        val physical = DuoPrefs.logicalToPhysical(176)
         DuoPrefs.write(
             context,
             DuoSettings(sizePercent = physical, engineMode = DuoPrefs.ENGINE_RIVE),
@@ -66,12 +67,12 @@ class DuoSizePersistenceTest {
 
         assertEquals(physical, rive.sizePercent)
         assertEquals(physical, canvas.sizePercent)
-        assertEquals(74, DuoPrefs.physicalToLogical(canvas.sizePercent))
+        assertEquals(176, DuoPrefs.physicalToLogical(canvas.sizePercent))
     }
 
     @Test
     fun `the same physical size is used in both orientations`() {
-        val physical = DuoPrefs.logicalToPhysical(74)
+        val physical = DuoPrefs.logicalToPhysical(176)
         DuoPrefs.write(context, DuoSettings(sizePercent = physical), DuoOrientation.PORTRAIT)
         DuoPrefs.write(context, DuoSettings(sizePercent = physical), DuoOrientation.LANDSCAPE)
 
