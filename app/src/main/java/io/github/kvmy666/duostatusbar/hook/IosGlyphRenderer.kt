@@ -21,8 +21,9 @@ import kotlin.math.roundToInt
  * Every glyph is laid out in artboard units and fitted with `min(w/W, h/H)`, centred, exactly like
  * Rive's `Fit.CONTAIN` + `Alignment.CENTER` and like the old [IosCanvasView] drawing.
  *
- * The Wi-Fi and cellular glyph BODIES are the Android 17 framework-res status-bar icons
- * ([Android17Glyphs], traced from the SystemUI-Mod overlay vectors). Each icon's design ink box is
+ * The Wi-Fi and cellular glyph BODIES are the Android 17 status-bar icons ([Android17Glyphs],
+ * extracted directly from the android17-release SettingsLib vectors: the newStatusBarIcons wifi set
+ * ic_wifi_0..3 and the ic_mobile_*_4_bar vectors behind SignalDrawable). Each icon's design ink box is
  * fitted CONTAIN-centred into the [IosGeometry.inkBox] the iOS layout promises, so every downstream
  * ink-box placement (including the v3 block rows) keeps landing on the drawn ink. The battery keeps
  * the iOS seat and state model but takes the Android body shape: a small-corner-radius rounded rect
@@ -303,12 +304,12 @@ internal object IosGlyphRenderer {
             IosWifiSlot.Wifi -> Unit
         }
 
-        // Android 17 has five levels; the module's 0..3 spreads across them.
-        val level = (v.wifiLevel * 4f / 3f).roundToInt().coerceIn(0, 4)
+        // The A17 wifi set has four drawn levels (ic_wifi_0..3): the module's 0..3 maps 1:1.
+        val level = v.wifiLevel.roundToInt().coerceIn(0, 3)
         val target = IosGeometry.inkBox(IosIconKind.WIFI, v)
-        // Each WifiShape is one source <path> element and is filled on its own: the subpaths inside
-        // an element interact through the nonzero rule (the outline band), while separate elements
-        // must stack (the lit wedge) instead of cancelling the outline they overlap.
+        // Each WifiShape is one source <path> element (middle arc, outer arc, dot) and is filled on
+        // its own with the element's own fill alpha (0.45 marks the dim arcs), exactly as the
+        // VectorDrawable stacks them.
         for (shape in Android17Glyphs.WIFI[level]) {
             drawContours(
                 canvas,
@@ -320,7 +321,7 @@ internal object IosGlyphRenderer {
                     Android17Glyphs.WIFI_INK_BOTTOM
                 ),
                 target = RectF(target.left, target.top, target.right, target.bottom),
-                colour = withAlpha(overrideTint ?: v.tint, 1f, alpha)
+                colour = withAlpha(overrideTint ?: v.tint, shape.alpha, alpha)
             )
         }
     }

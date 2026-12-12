@@ -3,14 +3,19 @@ package io.github.kvmy666.duostatusbar.hook
 import android.graphics.Path
 
 /**
- * GENERATED path tables for the Android 17 status-bar icons, taken from the framework-res
- * vectors in the SystemUI-Mod overlay (ic_wifi_signal_0..4.xml and
- * ic_signal_cellular_0_4_bar..4_4_bar.xml), with each file's group transform baked in.
- * Contour winding is preserved and every source <path> element becomes one [WifiShape], so
- * filling each shape with the nonzero rule reproduces the vectors exactly (the subpaths inside
- * one element interact through winding, as they do in the original VectorDrawable, while
- * separate elements never cancel each other).
- * Do not edit the tables by hand; regenerate them from the vectors instead.
+ * GENERATED path tables for the Android 17 status-bar icons, extracted directly from the
+ * android17-release SystemUI icon sources:
+ *
+ * - Wi-Fi: packages/SettingsLib/res/drawable/ic_wifi_0..3.xml, the vectors behind the
+ *   newStatusBarIcons wifi set (WifiIcons.WIFI_FULL_ICONS), viewport 16.21 x 12. Each
+ *   source <path> element (middle arc, outer arc, dot) becomes one [WifiShape] with the
+ *   element's own fill alpha, filled separately exactly as VectorDrawable stacks them.
+ * - Cellular: packages/SettingsLib/res/drawable/ic_mobile_0..4_4_bar.xml, the vectors
+ *   SignalDrawable wraps (ic_mobile_level_list), viewport 16 x 12. Four rounded bars;
+ *   the first `level` bars are full, the rest keep the source's 0.45 fill alpha ([Bar]).
+ *
+ * Contour winding is preserved. Do not edit the tables by hand; regenerate them from the
+ * vectors instead.
  */
 internal object Android17Glyphs {
 
@@ -18,15 +23,15 @@ internal object Android17Glyphs {
     const val OP_LINE = 1f
     const val OP_CUBIC = 2f
 
-    const val WIFI_INK_LEFT = 0f
-    const val WIFI_INK_TOP = 2f
-    const val WIFI_INK_RIGHT = 24f
-    const val WIFI_INK_BOTTOM = 22f
+    const val WIFI_INK_LEFT = 0.0053f
+    const val WIFI_INK_TOP = 0f
+    const val WIFI_INK_RIGHT = 16.2147f
+    const val WIFI_INK_BOTTOM = 12f
 
-    const val CELL_INK_LEFT = -0.0015f
-    const val CELL_INK_TOP = 3f
-    const val CELL_INK_RIGHT = 23.9985f
-    const val CELL_INK_BOTTOM = 21f
+    const val CELL_INK_LEFT = -0.001f
+    const val CELL_INK_TOP = 0f
+    const val CELL_INK_RIGHT = 15.999f
+    const val CELL_INK_BOTTOM = 12f
 
     /** One closed contour: start point, then op-coded segments. */
     class Contour(val segments: FloatArray)
@@ -35,118 +40,157 @@ internal object Android17Glyphs {
     class Bar(val contour: Contour, val alpha: Float)
 
     /**
-     * One source VectorDrawable <path> element: its closed subpaths, which the nonzero rule
-     * combines exactly as the original element was combined. Elements are drawn separately so
-     * opposite-wound subpaths of different elements never cancel each other's ink.
+     * One source VectorDrawable <path> element: its closed subpath and the element's fill
+     * alpha (0.45 marks the dim arcs). Elements are filled separately, so their ink stacks
+     * instead of interacting through the winding rule.
      */
-    class WifiShape(val contours: Array<Contour>)
+    class WifiShape(val contours: Array<Contour>, val alpha: Float)
 
-    /** Wi-Fi levels 0..4, one shape list (source <path> elements) per level. */
+    /** Wi-Fi levels 0..3 (the A17 set has four drawn levels), one shape list per level. */
     val WIFI: Array<Array<WifiShape>> = arrayOf(
         arrayOf(
-            WifiShape(arrayOf(
+            WifiShape(
+                arrayOf(
                 Contour(floatArrayOf(
-                    12f, 4f, 2f, 15.42f, 4f, 18.73f,
-                    5.27f, 21.3f, 7.53f, 1f, 12f, 18.85f,
-                    1f, 2.7f, 7.53f, 2f, 5.27f, 5.27f,
-                    8.58f, 4f, 12f, 4f
-                )),
-                Contour(floatArrayOf(
-                    12f, 2f, 2f, 7.25f, 2f, 2.97f,
-                    4.08f, 0f, 7.39f, 1f, 12f, 22f,
-                    1f, 24f, 7.39f, 2f, 21.03f, 4.08f,
-                    16.75f, 2f, 12f, 2f, 1f, 12f,
-                    2f
+                    12.659f, 7.45f, 2f, 13.199f, 6.91f, 13.149f, 6.01f, 12.479f, 5.64f, 2f, 11.179f, 4.92f, 9.689f,
+                    4.51f, 8.109f, 4.51f, 2f, 6.529f, 4.51f, 5.029f, 4.92f, 3.739f, 5.64f, 2f, 3.069f, 6.01f,
+                    3.019f, 6.91f, 3.559f, 7.45f, 2f, 3.999f, 7.89f, 4.699f, 7.94f, 5.259f, 7.66f, 2f, 6.119f,
+                    7.24f, 7.089f, 7f, 8.109f, 7f, 2f, 9.129f, 7f, 10.099f, 7.24f, 10.959f, 7.66f, 2f, 11.519f,
+                    7.94f, 12.219f, 7.89f, 12.659f, 7.45f
                 ))
-            ))
+                ),
+                alpha = 0.45f
+            ),
+            WifiShape(
+                arrayOf(
+                Contour(floatArrayOf(
+                    15.85f, 4.26f, 2f, 16.36f, 3.75f, 16.34f, 2.91f, 15.76f, 2.49f, 2f, 13.61f, 0.93f, 10.97f, 0f,
+                    8.11f, 0f, 2f, 5.25f, 0f, 2.61f, 0.92f, 0.46f, 2.49f, 2f, -0.12f, 2.91f, -0.14f, 3.75f, 0.37f,
+                    4.26f, 2f, 0.84f, 4.73f, 1.59f, 4.75f, 2.13f, 4.37f, 2f, 3.83f, 3.19f, 5.89f, 2.5f, 8.11f,
+                    2.5f, 2f, 10.33f, 2.5f, 12.39f, 3.19f, 14.09f, 4.37f, 2f, 14.63f, 4.75f, 15.38f, 4.73f, 15.85f,
+                    4.26f
+                ))
+                ),
+                alpha = 0.45f
+            ),
+            WifiShape(
+                arrayOf(
+                Contour(floatArrayOf(
+                    8.109f, 12f, 2f, 8.938f, 12f, 9.609f, 11.328f, 9.609f, 10.5f, 2f, 9.609f, 9.672f, 8.938f, 9f,
+                    8.109f, 9f, 2f, 7.281f, 9f, 6.609f, 9.672f, 6.609f, 10.5f, 2f, 6.609f, 11.328f, 7.281f, 12f,
+                    8.109f, 12f
+                ))
+                ),
+                alpha = 0.45f
+            )
         ),
         arrayOf(
-            WifiShape(arrayOf(
+            WifiShape(
+                arrayOf(
                 Contour(floatArrayOf(
-                    12f, 2.01f, 2f, 7.25f, 2.01f, 2.97f,
-                    4.09f, 0f, 7.4f, 1f, 12f, 22f,
-                    1f, 24f, 7.4f, 2f, 21.03f, 4.09f,
-                    16.75f, 2.01f, 12f, 2.01f
-                )),
-                Contour(floatArrayOf(
-                    12f, 18.86f, 1f, 2.7f, 7.54f, 2f,
-                    5.27f, 5.28f, 8.58f, 4.01f, 12f, 4.01f,
-                    2f, 15.42f, 4.01f, 18.73f, 5.28f, 21.3f,
-                    7.54f, 1f, 12f, 18.86f
+                    12.659f, 7.45f, 2f, 13.199f, 6.91f, 13.149f, 6.01f, 12.479f, 5.64f, 2f, 11.179f, 4.92f, 9.689f,
+                    4.51f, 8.109f, 4.51f, 2f, 6.529f, 4.51f, 5.029f, 4.92f, 3.739f, 5.64f, 2f, 3.069f, 6.01f,
+                    3.019f, 6.91f, 3.559f, 7.45f, 2f, 3.999f, 7.89f, 4.699f, 7.94f, 5.259f, 7.66f, 2f, 6.119f,
+                    7.24f, 7.089f, 7f, 8.109f, 7f, 2f, 9.129f, 7f, 10.099f, 7.24f, 10.959f, 7.66f, 2f, 11.519f,
+                    7.94f, 12.219f, 7.89f, 12.659f, 7.45f
                 ))
-            )),
-            WifiShape(arrayOf(
+                ),
+                alpha = 0.45f
+            ),
+            WifiShape(
+                arrayOf(
                 Contour(floatArrayOf(
-                    16.42f, 16.63f, 1f, 12f, 22f, 1f,
-                    7.58f, 16.63f, 2f, 7.73f, 15.89f, 8.06f,
-                    15.2f, 8.53f, 14.64f, 2f, 9.35f, 13.64f,
-                    10.6f, 13f, 12f, 13f, 2f, 13.4f,
-                    13f, 14.65f, 13.64f, 15.47f, 14.64f, 2f,
-                    15.94f, 15.2f, 16.27f, 15.89f, 16.42f, 16.63f
+                    15.85f, 4.26f, 2f, 16.36f, 3.75f, 16.34f, 2.91f, 15.76f, 2.49f, 2f, 13.61f, 0.93f, 10.97f, 0f,
+                    8.11f, 0f, 2f, 5.25f, 0f, 2.61f, 0.92f, 0.46f, 2.49f, 2f, -0.12f, 2.91f, -0.14f, 3.75f, 0.37f,
+                    4.26f, 2f, 0.84f, 4.73f, 1.59f, 4.75f, 2.13f, 4.37f, 2f, 3.83f, 3.19f, 5.89f, 2.5f, 8.11f,
+                    2.5f, 2f, 10.33f, 2.5f, 12.39f, 3.19f, 14.09f, 4.37f, 2f, 14.63f, 4.75f, 15.38f, 4.73f, 15.85f,
+                    4.26f
                 ))
-            ))
+                ),
+                alpha = 0.45f
+            ),
+            WifiShape(
+                arrayOf(
+                Contour(floatArrayOf(
+                    8.109f, 12f, 2f, 8.938f, 12f, 9.609f, 11.328f, 9.609f, 10.5f, 2f, 9.609f, 9.672f, 8.938f, 9f,
+                    8.109f, 9f, 2f, 7.281f, 9f, 6.609f, 9.672f, 6.609f, 10.5f, 2f, 6.609f, 11.328f, 7.281f, 12f,
+                    8.109f, 12f
+                ))
+                ),
+                alpha = 1f
+            )
         ),
         arrayOf(
-            WifiShape(arrayOf(
+            WifiShape(
+                arrayOf(
                 Contour(floatArrayOf(
-                    12f, 2f, 2f, 7.25f, 2f, 2.97f,
-                    4.08f, 0f, 7.39f, 1f, 12f, 22f,
-                    1f, 24f, 7.39f, 2f, 21.03f, 4.08f,
-                    16.75f, 2f, 12f, 2f
-                )),
-                Contour(floatArrayOf(
-                    12f, 18.85f, 1f, 2.7f, 7.53f, 2f,
-                    5.27f, 5.27f, 8.58f, 4f, 12f, 4f,
-                    2f, 15.42f, 4f, 18.73f, 5.27f, 21.3f,
-                    7.53f, 1f, 12f, 18.85f
+                    12.659f, 7.45f, 2f, 13.199f, 6.91f, 13.149f, 6.01f, 12.479f, 5.64f, 2f, 11.179f, 4.92f, 9.689f,
+                    4.51f, 8.109f, 4.51f, 2f, 6.529f, 4.51f, 5.029f, 4.92f, 3.739f, 5.64f, 2f, 3.069f, 6.01f,
+                    3.019f, 6.91f, 3.559f, 7.45f, 2f, 3.999f, 7.89f, 4.699f, 7.94f, 5.259f, 7.66f, 2f, 6.119f,
+                    7.24f, 7.089f, 7f, 8.109f, 7f, 2f, 9.129f, 7f, 10.099f, 7.24f, 10.959f, 7.66f, 2f, 11.519f,
+                    7.94f, 12.219f, 7.89f, 12.659f, 7.45f
                 ))
-            )),
-            WifiShape(arrayOf(
+                ),
+                alpha = 1f
+            ),
+            WifiShape(
+                arrayOf(
                 Contour(floatArrayOf(
-                    18.61f, 13.95f, 1f, 12f, 22f, 1f,
-                    5.39f, 13.95f, 2f, 5.72f, 13.34f, 6.13f,
-                    12.78f, 6.61f, 12.29f, 2f, 7.97f, 10.87f,
-                    9.88f, 9.99f, 12f, 9.99f, 2f, 14.12f,
-                    9.99f, 16.03f, 10.87f, 17.39f, 12.29f, 2f,
-                    17.87f, 12.78f, 18.28f, 13.34f, 18.61f, 13.95f
+                    15.85f, 4.26f, 2f, 16.36f, 3.75f, 16.34f, 2.91f, 15.76f, 2.49f, 2f, 13.61f, 0.93f, 10.97f, 0f,
+                    8.11f, 0f, 2f, 5.25f, 0f, 2.61f, 0.92f, 0.46f, 2.49f, 2f, -0.12f, 2.91f, -0.14f, 3.75f, 0.37f,
+                    4.26f, 2f, 0.84f, 4.73f, 1.59f, 4.75f, 2.13f, 4.37f, 2f, 3.83f, 3.19f, 5.89f, 2.5f, 8.11f,
+                    2.5f, 2f, 10.33f, 2.5f, 12.39f, 3.19f, 14.09f, 4.37f, 2f, 14.63f, 4.75f, 15.38f, 4.73f, 15.85f,
+                    4.26f
                 ))
-            ))
+                ),
+                alpha = 0.45f
+            ),
+            WifiShape(
+                arrayOf(
+                Contour(floatArrayOf(
+                    8.109f, 12f, 2f, 8.938f, 12f, 9.609f, 11.328f, 9.609f, 10.5f, 2f, 9.609f, 9.672f, 8.938f, 9f,
+                    8.109f, 9f, 2f, 7.281f, 9f, 6.609f, 9.672f, 6.609f, 10.5f, 2f, 6.609f, 11.328f, 7.281f, 12f,
+                    8.109f, 12f
+                ))
+                ),
+                alpha = 1f
+            )
         ),
         arrayOf(
-            WifiShape(arrayOf(
+            WifiShape(
+                arrayOf(
                 Contour(floatArrayOf(
-                    12f, 2f, 2f, 7.25f, 2f, 2.97f,
-                    4.08f, 0f, 7.39f, 1f, 12f, 22f,
-                    1f, 24f, 7.39f, 2f, 21.03f, 4.08f,
-                    16.75f, 2f, 12f, 2f
-                )),
-                Contour(floatArrayOf(
-                    12f, 18.85f, 1f, 2.7f, 7.53f, 2f,
-                    5.27f, 5.27f, 8.58f, 4f, 12f, 4f,
-                    2f, 15.42f, 4f, 18.73f, 5.27f, 21.3f,
-                    7.53f, 1f, 12f, 18.85f
+                    12.659f, 7.45f, 2f, 13.199f, 6.91f, 13.149f, 6.01f, 12.479f, 5.64f, 2f, 11.179f, 4.92f, 9.689f,
+                    4.51f, 8.109f, 4.51f, 2f, 6.529f, 4.51f, 5.029f, 4.92f, 3.739f, 5.64f, 2f, 3.069f, 6.01f,
+                    3.019f, 6.91f, 3.559f, 7.45f, 2f, 3.999f, 7.89f, 4.699f, 7.94f, 5.259f, 7.66f, 2f, 6.119f,
+                    7.24f, 7.089f, 7f, 8.109f, 7f, 2f, 9.129f, 7f, 10.099f, 7.24f, 10.959f, 7.66f, 2f, 11.519f,
+                    7.94f, 12.219f, 7.89f, 12.659f, 7.45f
                 ))
-            )),
-            WifiShape(arrayOf(
+                ),
+                alpha = 1f
+            ),
+            WifiShape(
+                arrayOf(
                 Contour(floatArrayOf(
-                    20.7f, 11.41f, 1f, 12f, 22f, 1f,
-                    3.3f, 11.41f, 2f, 3.68f, 10.89f, 4.1f,
-                    10.42f, 4.56f, 9.98f, 2f, 6.49f, 8.13f,
-                    9.1f, 6.99f, 12f, 6.99f, 2f, 14.9f,
-                    6.99f, 17.51f, 8.12f, 19.44f, 9.98f, 2f,
-                    19.9f, 10.41f, 20.33f, 10.89f, 20.7f, 11.41f
+                    15.85f, 4.26f, 2f, 16.36f, 3.75f, 16.34f, 2.91f, 15.76f, 2.49f, 2f, 13.61f, 0.93f, 10.97f, 0f,
+                    8.11f, 0f, 2f, 5.25f, 0f, 2.61f, 0.92f, 0.46f, 2.49f, 2f, -0.12f, 2.91f, -0.14f, 3.75f, 0.37f,
+                    4.26f, 2f, 0.84f, 4.73f, 1.59f, 4.75f, 2.13f, 4.37f, 2f, 3.83f, 3.19f, 5.89f, 2.5f, 8.11f,
+                    2.5f, 2f, 10.33f, 2.5f, 12.39f, 3.19f, 14.09f, 4.37f, 2f, 14.63f, 4.75f, 15.38f, 4.73f, 15.85f,
+                    4.26f
                 ))
-            ))
-        ),
-        arrayOf(
-            WifiShape(arrayOf(
+                ),
+                alpha = 1f
+            ),
+            WifiShape(
+                arrayOf(
                 Contour(floatArrayOf(
-                    24f, 7.39f, 1f, 12f, 22f, 1f,
-                    0f, 7.39f, 2f, 2.97f, 4.08f, 7.25f,
-                    2f, 12f, 2f, 2f, 16.75f, 2f,
-                    21.03f, 4.08f, 24f, 7.39f
+                    8.109f, 12f, 2f, 8.938f, 12f, 9.609f, 11.328f, 9.609f, 10.5f, 2f, 9.609f, 9.672f, 8.938f, 9f,
+                    8.109f, 9f, 2f, 7.281f, 9f, 6.609f, 9.672f, 6.609f, 10.5f, 2f, 6.609f, 11.328f, 7.281f, 12f,
+                    8.109f, 12f
                 ))
-            ))
+                ),
+                alpha = 1f
+            )
         )
     )
 
@@ -155,45 +199,33 @@ internal object Android17Glyphs {
         arrayOf(
             Bar(
                 contour = Contour(floatArrayOf(
-                    1.8735f, 13.5f, 2f, 2.9085f, 13.5f, 3.7485f,
-                    14.34f, 3.7485f, 15.375f, 1f, 3.7485f, 19.125f,
-                    2f, 3.7485f, 20.16f, 2.9085f, 21f, 1.8735f,
-                    21f, 2f, 0.8385f, 21f, -0.0015f, 20.16f,
-                    -0.0015f, 19.125f, 1f, -0.0015f, 15.375f, 2f,
-                    -0.0015f, 14.34f, 0.8385f, 13.5f, 1.8735f, 13.5f
+                    1.249f, 7f, 2f, 1.939f, 7f, 2.499f, 7.56f, 2.499f, 8.25f, 1f, 2.499f, 10.75f, 2f, 2.499f,
+                    11.44f, 1.939f, 12f, 1.249f, 12f, 2f, 0.559f, 12f, -0.001f, 11.44f, -0.001f, 10.75f, 1f,
+                    -0.001f, 8.25f, 2f, -0.001f, 7.56f, 0.559f, 7f, 1.249f, 7f
                 )),
                 alpha = 0.45f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    8.6235f, 9.75f, 2f, 9.6585f, 9.75f, 10.4985f,
-                    10.59f, 10.4985f, 11.625f, 1f, 10.4985f, 19.125f,
-                    2f, 10.4985f, 20.16f, 9.6585f, 21f, 8.6235f,
-                    21f, 2f, 7.5885f, 21f, 6.7485f, 20.16f,
-                    6.7485f, 19.125f, 1f, 6.7485f, 11.625f, 2f,
-                    6.7485f, 10.59f, 7.5885f, 9.75f, 8.6235f, 9.75f
+                    5.749f, 4.5f, 2f, 6.439f, 4.5f, 6.999f, 5.06f, 6.999f, 5.75f, 1f, 6.999f, 10.75f, 2f, 6.999f,
+                    11.44f, 6.439f, 12f, 5.749f, 12f, 2f, 5.059f, 12f, 4.499f, 11.44f, 4.499f, 10.75f, 1f,
+                    4.499f, 5.75f, 2f, 4.499f, 5.06f, 5.059f, 4.5f, 5.749f, 4.5f
                 )),
                 alpha = 0.45f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    15.3735f, 6f, 2f, 16.4085f, 6f, 17.2485f,
-                    6.84f, 17.2485f, 7.875f, 1f, 17.2485f, 19.125f,
-                    2f, 17.2485f, 20.16f, 16.4085f, 21f, 15.3735f,
-                    21f, 2f, 14.3385f, 21f, 13.4985f, 20.16f,
-                    13.4985f, 19.125f, 1f, 13.4985f, 7.875f, 2f,
-                    13.4985f, 6.84f, 14.3385f, 6f, 15.3735f, 6f
+                    10.249f, 2f, 2f, 10.939f, 2f, 11.499f, 2.56f, 11.499f, 3.25f, 1f, 11.499f, 10.75f, 2f,
+                    11.499f, 11.44f, 10.939f, 12f, 10.249f, 12f, 2f, 9.559f, 12f, 8.999f, 11.44f, 8.999f, 10.75f,
+                    1f, 8.999f, 3.25f, 2f, 8.999f, 2.56f, 9.559f, 2f, 10.249f, 2f
                 )),
                 alpha = 0.45f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    22.1235f, 3f, 2f, 23.1585f, 3f, 23.9985f,
-                    3.84f, 23.9985f, 4.875f, 1f, 23.9985f, 19.125f,
-                    2f, 23.9985f, 20.16f, 23.1585f, 21f, 22.1235f,
-                    21f, 2f, 21.0885f, 21f, 20.2485f, 20.16f,
-                    20.2485f, 19.125f, 1f, 20.2485f, 4.875f, 2f,
-                    20.2485f, 3.84f, 21.0885f, 3f, 22.1235f, 3f
+                    14.749f, 0f, 2f, 15.439f, 0f, 15.999f, 0.56f, 15.999f, 1.25f, 1f, 15.999f, 10.75f, 2f,
+                    15.999f, 11.44f, 15.439f, 12f, 14.749f, 12f, 2f, 14.059f, 12f, 13.499f, 11.44f, 13.499f,
+                    10.75f, 1f, 13.499f, 1.25f, 2f, 13.499f, 0.56f, 14.059f, 0f, 14.749f, 0f
                 )),
                 alpha = 0.45f
             )
@@ -201,45 +233,33 @@ internal object Android17Glyphs {
         arrayOf(
             Bar(
                 contour = Contour(floatArrayOf(
-                    1.8735f, 13.5f, 2f, 2.9085f, 13.5f, 3.7485f,
-                    14.34f, 3.7485f, 15.375f, 1f, 3.7485f, 19.125f,
-                    2f, 3.7485f, 20.16f, 2.9085f, 21f, 1.8735f,
-                    21f, 2f, 0.8385f, 21f, -0.0015f, 20.16f,
-                    -0.0015f, 19.125f, 1f, -0.0015f, 15.375f, 2f,
-                    -0.0015f, 14.34f, 0.8385f, 13.5f, 1.8735f, 13.5f
+                    1.249f, 7f, 2f, 1.939f, 7f, 2.499f, 7.56f, 2.499f, 8.25f, 1f, 2.499f, 10.75f, 2f, 2.499f,
+                    11.44f, 1.939f, 12f, 1.249f, 12f, 2f, 0.559f, 12f, -0.001f, 11.44f, -0.001f, 10.75f, 1f,
+                    -0.001f, 8.25f, 2f, -0.001f, 7.56f, 0.559f, 7f, 1.249f, 7f
                 )),
                 alpha = 1f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    8.6235f, 9.75f, 2f, 9.6585f, 9.75f, 10.4985f,
-                    10.59f, 10.4985f, 11.625f, 1f, 10.4985f, 19.125f,
-                    2f, 10.4985f, 20.16f, 9.6585f, 21f, 8.6235f,
-                    21f, 2f, 7.5885f, 21f, 6.7485f, 20.16f,
-                    6.7485f, 19.125f, 1f, 6.7485f, 11.625f, 2f,
-                    6.7485f, 10.59f, 7.5885f, 9.75f, 8.6235f, 9.75f
+                    5.749f, 4.5f, 2f, 6.439f, 4.5f, 6.999f, 5.06f, 6.999f, 5.75f, 1f, 6.999f, 10.75f, 2f, 6.999f,
+                    11.44f, 6.439f, 12f, 5.749f, 12f, 2f, 5.059f, 12f, 4.499f, 11.44f, 4.499f, 10.75f, 1f,
+                    4.499f, 5.75f, 2f, 4.499f, 5.06f, 5.059f, 4.5f, 5.749f, 4.5f
                 )),
                 alpha = 0.45f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    15.3735f, 6f, 2f, 16.4085f, 6f, 17.2485f,
-                    6.84f, 17.2485f, 7.875f, 1f, 17.2485f, 19.125f,
-                    2f, 17.2485f, 20.16f, 16.4085f, 21f, 15.3735f,
-                    21f, 2f, 14.3385f, 21f, 13.4985f, 20.16f,
-                    13.4985f, 19.125f, 1f, 13.4985f, 7.875f, 2f,
-                    13.4985f, 6.84f, 14.3385f, 6f, 15.3735f, 6f
+                    10.249f, 2f, 2f, 10.939f, 2f, 11.499f, 2.56f, 11.499f, 3.25f, 1f, 11.499f, 10.75f, 2f,
+                    11.499f, 11.44f, 10.939f, 12f, 10.249f, 12f, 2f, 9.559f, 12f, 8.999f, 11.44f, 8.999f, 10.75f,
+                    1f, 8.999f, 3.25f, 2f, 8.999f, 2.56f, 9.559f, 2f, 10.249f, 2f
                 )),
                 alpha = 0.45f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    22.1235f, 3f, 2f, 23.1585f, 3f, 23.9985f,
-                    3.84f, 23.9985f, 4.875f, 1f, 23.9985f, 19.125f,
-                    2f, 23.9985f, 20.16f, 23.1585f, 21f, 22.1235f,
-                    21f, 2f, 21.0885f, 21f, 20.2485f, 20.16f,
-                    20.2485f, 19.125f, 1f, 20.2485f, 4.875f, 2f,
-                    20.2485f, 3.84f, 21.0885f, 3f, 22.1235f, 3f
+                    14.749f, 0f, 2f, 15.439f, 0f, 15.999f, 0.56f, 15.999f, 1.25f, 1f, 15.999f, 10.75f, 2f,
+                    15.999f, 11.44f, 15.439f, 12f, 14.749f, 12f, 2f, 14.059f, 12f, 13.499f, 11.44f, 13.499f,
+                    10.75f, 1f, 13.499f, 1.25f, 2f, 13.499f, 0.56f, 14.059f, 0f, 14.749f, 0f
                 )),
                 alpha = 0.45f
             )
@@ -247,45 +267,33 @@ internal object Android17Glyphs {
         arrayOf(
             Bar(
                 contour = Contour(floatArrayOf(
-                    1.8735f, 13.5f, 2f, 2.9085f, 13.5f, 3.7485f,
-                    14.34f, 3.7485f, 15.375f, 1f, 3.7485f, 19.125f,
-                    2f, 3.7485f, 20.16f, 2.9085f, 21f, 1.8735f,
-                    21f, 2f, 0.8385f, 21f, -0.0015f, 20.16f,
-                    -0.0015f, 19.125f, 1f, -0.0015f, 15.375f, 2f,
-                    -0.0015f, 14.34f, 0.8385f, 13.5f, 1.8735f, 13.5f
+                    1.249f, 7f, 2f, 1.939f, 7f, 2.499f, 7.56f, 2.499f, 8.25f, 1f, 2.499f, 10.75f, 2f, 2.499f,
+                    11.44f, 1.939f, 12f, 1.249f, 12f, 2f, 0.559f, 12f, -0.001f, 11.44f, -0.001f, 10.75f, 1f,
+                    -0.001f, 8.25f, 2f, -0.001f, 7.56f, 0.559f, 7f, 1.249f, 7f
                 )),
                 alpha = 1f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    8.6235f, 9.75f, 2f, 9.6585f, 9.75f, 10.4985f,
-                    10.59f, 10.4985f, 11.625f, 1f, 10.4985f, 19.125f,
-                    2f, 10.4985f, 20.16f, 9.6585f, 21f, 8.6235f,
-                    21f, 2f, 7.5885f, 21f, 6.7485f, 20.16f,
-                    6.7485f, 19.125f, 1f, 6.7485f, 11.625f, 2f,
-                    6.7485f, 10.59f, 7.5885f, 9.75f, 8.6235f, 9.75f
+                    5.749f, 4.5f, 2f, 6.439f, 4.5f, 6.999f, 5.06f, 6.999f, 5.75f, 1f, 6.999f, 10.75f, 2f, 6.999f,
+                    11.44f, 6.439f, 12f, 5.749f, 12f, 2f, 5.059f, 12f, 4.499f, 11.44f, 4.499f, 10.75f, 1f,
+                    4.499f, 5.75f, 2f, 4.499f, 5.06f, 5.059f, 4.5f, 5.749f, 4.5f
                 )),
                 alpha = 1f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    15.3735f, 6f, 2f, 16.4085f, 6f, 17.2485f,
-                    6.84f, 17.2485f, 7.875f, 1f, 17.2485f, 19.125f,
-                    2f, 17.2485f, 20.16f, 16.4085f, 21f, 15.3735f,
-                    21f, 2f, 14.3385f, 21f, 13.4985f, 20.16f,
-                    13.4985f, 19.125f, 1f, 13.4985f, 7.875f, 2f,
-                    13.4985f, 6.84f, 14.3385f, 6f, 15.3735f, 6f
+                    10.249f, 2f, 2f, 10.939f, 2f, 11.499f, 2.56f, 11.499f, 3.25f, 1f, 11.499f, 10.75f, 2f,
+                    11.499f, 11.44f, 10.939f, 12f, 10.249f, 12f, 2f, 9.559f, 12f, 8.999f, 11.44f, 8.999f, 10.75f,
+                    1f, 8.999f, 3.25f, 2f, 8.999f, 2.56f, 9.559f, 2f, 10.249f, 2f
                 )),
                 alpha = 0.45f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    22.1235f, 3f, 2f, 23.1585f, 3f, 23.9985f,
-                    3.84f, 23.9985f, 4.875f, 1f, 23.9985f, 19.125f,
-                    2f, 23.9985f, 20.16f, 23.1585f, 21f, 22.1235f,
-                    21f, 2f, 21.0885f, 21f, 20.2485f, 20.16f,
-                    20.2485f, 19.125f, 1f, 20.2485f, 4.875f, 2f,
-                    20.2485f, 3.84f, 21.0885f, 3f, 22.1235f, 3f
+                    14.749f, 0f, 2f, 15.439f, 0f, 15.999f, 0.56f, 15.999f, 1.25f, 1f, 15.999f, 10.75f, 2f,
+                    15.999f, 11.44f, 15.439f, 12f, 14.749f, 12f, 2f, 14.059f, 12f, 13.499f, 11.44f, 13.499f,
+                    10.75f, 1f, 13.499f, 1.25f, 2f, 13.499f, 0.56f, 14.059f, 0f, 14.749f, 0f
                 )),
                 alpha = 0.45f
             )
@@ -293,45 +301,33 @@ internal object Android17Glyphs {
         arrayOf(
             Bar(
                 contour = Contour(floatArrayOf(
-                    1.8735f, 13.5f, 2f, 2.9085f, 13.5f, 3.7485f,
-                    14.34f, 3.7485f, 15.375f, 1f, 3.7485f, 19.125f,
-                    2f, 3.7485f, 20.16f, 2.9085f, 21f, 1.8735f,
-                    21f, 2f, 0.8385f, 21f, -0.0015f, 20.16f,
-                    -0.0015f, 19.125f, 1f, -0.0015f, 15.375f, 2f,
-                    -0.0015f, 14.34f, 0.8385f, 13.5f, 1.8735f, 13.5f
+                    1.249f, 7f, 2f, 1.939f, 7f, 2.499f, 7.56f, 2.499f, 8.25f, 1f, 2.499f, 10.75f, 2f, 2.499f,
+                    11.44f, 1.939f, 12f, 1.249f, 12f, 2f, 0.559f, 12f, -0.001f, 11.44f, -0.001f, 10.75f, 1f,
+                    -0.001f, 8.25f, 2f, -0.001f, 7.56f, 0.559f, 7f, 1.249f, 7f
                 )),
                 alpha = 1f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    8.6235f, 9.75f, 2f, 9.6585f, 9.75f, 10.4985f,
-                    10.59f, 10.4985f, 11.625f, 1f, 10.4985f, 19.125f,
-                    2f, 10.4985f, 20.16f, 9.6585f, 21f, 8.6235f,
-                    21f, 2f, 7.5885f, 21f, 6.7485f, 20.16f,
-                    6.7485f, 19.125f, 1f, 6.7485f, 11.625f, 2f,
-                    6.7485f, 10.59f, 7.5885f, 9.75f, 8.6235f, 9.75f
+                    5.749f, 4.5f, 2f, 6.439f, 4.5f, 6.999f, 5.06f, 6.999f, 5.75f, 1f, 6.999f, 10.75f, 2f, 6.999f,
+                    11.44f, 6.439f, 12f, 5.749f, 12f, 2f, 5.059f, 12f, 4.499f, 11.44f, 4.499f, 10.75f, 1f,
+                    4.499f, 5.75f, 2f, 4.499f, 5.06f, 5.059f, 4.5f, 5.749f, 4.5f
                 )),
                 alpha = 1f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    15.3735f, 6f, 2f, 16.4085f, 6f, 17.2485f,
-                    6.84f, 17.2485f, 7.875f, 1f, 17.2485f, 19.125f,
-                    2f, 17.2485f, 20.16f, 16.4085f, 21f, 15.3735f,
-                    21f, 2f, 14.3385f, 21f, 13.4985f, 20.16f,
-                    13.4985f, 19.125f, 1f, 13.4985f, 7.875f, 2f,
-                    13.4985f, 6.84f, 14.3385f, 6f, 15.3735f, 6f
+                    10.249f, 2f, 2f, 10.939f, 2f, 11.499f, 2.56f, 11.499f, 3.25f, 1f, 11.499f, 10.75f, 2f,
+                    11.499f, 11.44f, 10.939f, 12f, 10.249f, 12f, 2f, 9.559f, 12f, 8.999f, 11.44f, 8.999f, 10.75f,
+                    1f, 8.999f, 3.25f, 2f, 8.999f, 2.56f, 9.559f, 2f, 10.249f, 2f
                 )),
                 alpha = 1f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    22.1235f, 3f, 2f, 23.1585f, 3f, 23.9985f,
-                    3.84f, 23.9985f, 4.875f, 1f, 23.9985f, 19.125f,
-                    2f, 23.9985f, 20.16f, 23.1585f, 21f, 22.1235f,
-                    21f, 2f, 21.0885f, 21f, 20.2485f, 20.16f,
-                    20.2485f, 19.125f, 1f, 20.2485f, 4.875f, 2f,
-                    20.2485f, 3.84f, 21.0885f, 3f, 22.1235f, 3f
+                    14.749f, 0f, 2f, 15.439f, 0f, 15.999f, 0.56f, 15.999f, 1.25f, 1f, 15.999f, 10.75f, 2f,
+                    15.999f, 11.44f, 15.439f, 12f, 14.749f, 12f, 2f, 14.059f, 12f, 13.499f, 11.44f, 13.499f,
+                    10.75f, 1f, 13.499f, 1.25f, 2f, 13.499f, 0.56f, 14.059f, 0f, 14.749f, 0f
                 )),
                 alpha = 0.45f
             )
@@ -339,52 +335,40 @@ internal object Android17Glyphs {
         arrayOf(
             Bar(
                 contour = Contour(floatArrayOf(
-                    1.8735f, 13.5f, 2f, 2.9085f, 13.5f, 3.7485f,
-                    14.34f, 3.7485f, 15.375f, 1f, 3.7485f, 19.125f,
-                    2f, 3.7485f, 20.16f, 2.9085f, 21f, 1.8735f,
-                    21f, 2f, 0.8385f, 21f, -0.0015f, 20.16f,
-                    -0.0015f, 19.125f, 1f, -0.0015f, 15.375f, 2f,
-                    -0.0015f, 14.34f, 0.8385f, 13.5f, 1.8735f, 13.5f
+                    1.249f, 7f, 2f, 1.939f, 7f, 2.499f, 7.56f, 2.499f, 8.25f, 1f, 2.499f, 10.75f, 2f, 2.499f,
+                    11.44f, 1.939f, 12f, 1.249f, 12f, 2f, 0.559f, 12f, -0.001f, 11.44f, -0.001f, 10.75f, 1f,
+                    -0.001f, 8.25f, 2f, -0.001f, 7.56f, 0.559f, 7f, 1.249f, 7f
                 )),
                 alpha = 1f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    8.6235f, 9.75f, 2f, 9.6585f, 9.75f, 10.4985f,
-                    10.59f, 10.4985f, 11.625f, 1f, 10.4985f, 19.125f,
-                    2f, 10.4985f, 20.16f, 9.6585f, 21f, 8.6235f,
-                    21f, 2f, 7.5885f, 21f, 6.7485f, 20.16f,
-                    6.7485f, 19.125f, 1f, 6.7485f, 11.625f, 2f,
-                    6.7485f, 10.59f, 7.5885f, 9.75f, 8.6235f, 9.75f
+                    5.749f, 4.5f, 2f, 6.439f, 4.5f, 6.999f, 5.06f, 6.999f, 5.75f, 1f, 6.999f, 10.75f, 2f, 6.999f,
+                    11.44f, 6.439f, 12f, 5.749f, 12f, 2f, 5.059f, 12f, 4.499f, 11.44f, 4.499f, 10.75f, 1f,
+                    4.499f, 5.75f, 2f, 4.499f, 5.06f, 5.059f, 4.5f, 5.749f, 4.5f
                 )),
                 alpha = 1f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    15.3735f, 6f, 2f, 16.4085f, 6f, 17.2485f,
-                    6.84f, 17.2485f, 7.875f, 1f, 17.2485f, 19.125f,
-                    2f, 17.2485f, 20.16f, 16.4085f, 21f, 15.3735f,
-                    21f, 2f, 14.3385f, 21f, 13.4985f, 20.16f,
-                    13.4985f, 19.125f, 1f, 13.4985f, 7.875f, 2f,
-                    13.4985f, 6.84f, 14.3385f, 6f, 15.3735f, 6f
+                    10.249f, 2f, 2f, 10.939f, 2f, 11.499f, 2.56f, 11.499f, 3.25f, 1f, 11.499f, 10.75f, 2f,
+                    11.499f, 11.44f, 10.939f, 12f, 10.249f, 12f, 2f, 9.559f, 12f, 8.999f, 11.44f, 8.999f, 10.75f,
+                    1f, 8.999f, 3.25f, 2f, 8.999f, 2.56f, 9.559f, 2f, 10.249f, 2f
                 )),
                 alpha = 1f
             ),
             Bar(
                 contour = Contour(floatArrayOf(
-                    22.1235f, 3f, 2f, 23.1585f, 3f, 23.9985f,
-                    3.84f, 23.9985f, 4.875f, 1f, 23.9985f, 19.125f,
-                    2f, 23.9985f, 20.16f, 23.1585f, 21f, 22.1235f,
-                    21f, 2f, 21.0885f, 21f, 20.2485f, 20.16f,
-                    20.2485f, 19.125f, 1f, 20.2485f, 4.875f, 2f,
-                    20.2485f, 3.84f, 21.0885f, 3f, 22.1235f, 3f
+                    14.749f, 0f, 2f, 15.439f, 0f, 15.999f, 0.56f, 15.999f, 1.25f, 1f, 15.999f, 10.75f, 2f,
+                    15.999f, 11.44f, 15.439f, 12f, 14.749f, 12f, 2f, 14.059f, 12f, 13.499f, 11.44f, 13.499f,
+                    10.75f, 1f, 13.499f, 1.25f, 2f, 13.499f, 0.56f, 14.059f, 0f, 14.749f, 0f
                 )),
                 alpha = 1f
             )
         )
     )
 
-    /** Builds the nonzero fill path for a contour list. */
+    /** Builds the winding fill path for a contour list. */
     fun fillPath(contours: Array<Contour>): Path {
         val path = Path()
         path.fillType = Path.FillType.WINDING
