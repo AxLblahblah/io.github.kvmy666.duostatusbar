@@ -1457,7 +1457,7 @@ class SettingsChannelTest {
 
         // An even older 153-value push predates the beta pair as well. The beta slot is a deprecated
         // placeholder now, so a missing pair is indistinguishable from the default: zero either way.
-        val oldest = full.toList().dropLast(4)
+        val oldest = full.toList().dropLast(6)
         assertEquals(153, oldest.size)
         val oldestRow = DuoSettingsClient.bridgeValuesToRow(oldest)
         assertNull(oldestRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_V3_BETA)])
