@@ -32,10 +32,12 @@ import kotlin.math.roundToInt
  * 24 x 14 canvas of [Android17Glyphs.BATTERY_UNIFIED_FRAME] and friends (the frame path string and
  * cap behind BatteryLayersDrawable, the drawable BatteryMeterView installs when NewStatusBarIcons is
  * enabled), fitted CONTAIN-centred into the battery seat. The gutter is the frame path filled with
- * the neutral remainder ink, the fill anchors at the right edge and is carved away from the 1.5-unit
- * frame stroke by a CLEAR stroke exactly like BatteryFillDrawable (extra 1.5 padding without
- * foreground content), the frame stroke and cap are the tint at full ink, there is no bolt - the
- * state is carried by the fill colour - and the percentage digits are fitted inside the body.
+ * the A17 frame bg (18% black on a dark bar / 22% white on a light one), the fill anchors at the
+ * right edge and is carved away from the 1.5-unit frame stroke by a CLEAR stroke exactly like
+ * BatteryFillDrawable (extra 1.5 padding without foreground content), NORMAL fills with the A17
+ * fillOnly grey while the state colours stay the module's, the frame stroke and cap are the tint at
+ * full ink, there is no bolt - the state is carried by the fill colour - and the percentage digits
+ * are fitted inside the body.
  *
  * Dual SIM has two artboards besides the full block: when a per-slot row draws only the compressed
  * data bars or only the other SIM's indicator, the renderer uses the row artboard added to
@@ -148,9 +150,18 @@ internal object IosGlyphRenderer {
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
         val g = Android17Glyphs
 
-        // The dynamic fill is the tint for NORMAL; every fixed state colour is kept as-is.
+        // BatteryColors from BatteryDrawableState: the theme decides the polarity, not the tint.
+        // Light ink (dark bar) = dark theme: the frame bg is 18% black and the fill GM Gray 400
+        // #BDC1C6. Dark ink (light bar) = light theme: bg 22% white, fill GM Gray 600 #80868B.
+        val lightInk = !IosGeometry.isDarkInk(overrideTint ?: v.tint)
+        val gutterColor = if (lightInk) Color.BLACK else Color.WHITE
+        val gutterAlpha = if (lightInk) 0.18f else 0.22f
+        val fillOnly = if (lightInk) 0xFFBDC1C6.toInt() else 0xFF80868B.toInt()
+
+        // The dynamic fill is the A17 fillOnly grey for NORMAL; every fixed state colour is kept
+        // from the module's state model.
         val bodyFill = if (v.batteryState == IosBatteryState.NORMAL) {
-            overrideTint ?: v.batteryFillColor
+            fillOnly
         } else {
             v.batteryFillColor
         }
@@ -207,8 +218,9 @@ internal object IosGlyphRenderer {
         // they can happen; the fill's own CLEAR gap stroke is isolated inside its own layer below.
         val layer = if (knockout) canvas.saveLayer(null, null) else -1
         try {
-            // The gutter: the frame path filled with the neutral remainder ink (the A17 frame bg layer).
-            fill.color = withAlpha(tint, IosGeometry.remainderAlpha(tint, v.batteryState), alpha)
+            // The gutter: the frame path filled with the A17 frame bg layer - a tone-on-tone patch
+            // (18% black on a dark bar, 22% white on a light one), never a dim copy of the tint.
+            fill.color = withAlpha(gutterColor, gutterAlpha, alpha)
             canvas.drawPath(frame, fill)
 
             // The fill, drawn exactly like BatteryFillDrawable.draw: an isolated layer, the unfilled
