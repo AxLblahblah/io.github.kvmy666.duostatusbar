@@ -57,10 +57,17 @@ class IosR5LabelStripTest {
         val label = labelBox!!
         val body = bodyBox!!
 
-        // Ink-to-ink gaps: ref 1 measured 22.06 / 22.90 px at 0.42377 px/unit.
+        // Label -> battery keeps the measured 54.04-unit gap. Cell -> label is derived: the Android
+        // 17 bars icon is taller-narrower than the iOS row box, so the bars row is drawn height-limited
+        // and centred inside the dual block, and the drawn cell ink ends at barsRight, not at
+        // LEFT + DUAL_BLOCK_W the old iOS glyph filled.
+        val a17W = Android17Glyphs.CELL_INK_RIGHT - Android17Glyphs.CELL_INK_LEFT
+        val a17H = Android17Glyphs.CELL_INK_BOTTOM - Android17Glyphs.CELL_INK_TOP
+        val c = IosGeometry.Cell
+        val barsRight = c.LEFT + (c.DUAL_BLOCK_W + a17W * (c.DUAL_ROW_H / a17H)) / 2f
         assertEquals(
             "cell ink right -> label ink left",
-            52.07f * scale,
+            (IosGeometry.Strip.LABEL_X + IosGeometry.Wifi.ARTBOARD_MARGIN - barsRight) * scale,
             (label.left - (cellRight + 1)).toFloat(),
             2f
         )

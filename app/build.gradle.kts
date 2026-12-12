@@ -203,6 +203,11 @@ tasks.withType<Test>().configureEach {
     // A restored Test result means the tests did not run in this job. Keep compile/assemble
     // cacheable, but never let the build cache stand in for executing the suite.
     outputs.cacheIf { false }
+    // Keep the measured values of failed raster assertions visible in the CI console log.
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }
 
 dependencies {

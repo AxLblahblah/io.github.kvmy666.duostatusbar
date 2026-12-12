@@ -225,8 +225,13 @@ class IosBlockRendererTest {
         val wifiInk = requireNotNull(inkBounds(bitmap, wifiRect.left, wifiRect.right))
         val actualRatio = wifiInk.height.toFloat() / cellInk.height
         val expectedRatio = 0.944f * inkPx / cellInk.height
-        println("R31h wifi pixel: wifiH=${wifiInk.height} cellH=${cellInk.height} ratio=$actualRatio")
-        assertEquals(expectedRatio, actualRatio, 0.04f)
+        assertEquals(
+            "R31h wifi pixel: wifiH=${wifiInk.height} cellH=${cellInk.height} " +
+                "ratio=$actualRatio expected=$expectedRatio",
+            expectedRatio,
+            actualRatio,
+            0.04f
+        )
         bitmap.recycle()
     }
 
