@@ -491,7 +491,8 @@ object DuoPrefs {
     const val MIN_IOS_V3_OFFSET_DP = -240
     const val MAX_IOS_V3_OFFSET_DP = 240
     const val MIN_IOS_V3_SCALE = 50
-    const val MAX_IOS_V3_SCALE = 200
+    // Raised from 200 to 500 so the per-icon size sliders can reach a 500 % ceiling.
+    const val MAX_IOS_V3_SCALE = 500
     const val DEFAULT_IOS_V3_SCALE = 100
 
     /**

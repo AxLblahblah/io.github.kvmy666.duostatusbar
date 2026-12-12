@@ -867,7 +867,7 @@ private fun PlacementControls(
                 label = "${stringResource(R.string.ios_v3_block_size)}: ${placement.scalePercent}%",
                 value = placement.scalePercent.toFloat(),
                 range = DuoPrefs.MIN_IOS_V3_SCALE.toFloat()..DuoPrefs.MAX_IOS_V3_SCALE.toFloat(),
-                steps = 149
+                steps = 449
             ) {
                 onUpdate { current ->
                     withSurfaceEdit(current, surface, scalePercent = it.roundToInt())
@@ -937,7 +937,7 @@ private fun PlacementControls(
                 label = "${stringResource(R.string.ios_v3_piece_size)}: ${piece.scalePercent}%",
                 value = piece.scalePercent.toFloat(),
                 range = DuoPrefs.MIN_IOS_V3_SCALE.toFloat()..DuoPrefs.MAX_IOS_V3_SCALE.toFloat(),
-                steps = 149
+                steps = 449
             ) {
                 onUpdate { current ->
                     withPieceEdit(current, selectedPiece, scalePercent = it.roundToInt())

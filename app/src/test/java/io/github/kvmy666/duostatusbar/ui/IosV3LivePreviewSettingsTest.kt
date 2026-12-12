@@ -128,7 +128,7 @@ class IosV3LivePreviewSettingsTest {
             IosV3PreviewSurface.HOME,
             IosV3SurfacePlacement(9_999, 9_999, 9_999)
         )
-        assertEquals(IosV3SurfacePlacement(240, 240, 200), surfacePlacement(high, IosV3PreviewSurface.HOME))
+        assertEquals(IosV3SurfacePlacement(240, 240, DuoPrefs.MAX_IOS_V3_SCALE), surfacePlacement(high, IosV3PreviewSurface.HOME))
 
         val low = withSurfacePlacement(
             DuoSettings(),
@@ -143,7 +143,7 @@ class IosV3LivePreviewSettingsTest {
             IosV3PiecePlacement(IosV3PreviewPiece.WIFI, 9_999, 9_999, 9_999)
         )
         assertEquals(
-            IosV3PiecePlacement(IosV3PreviewPiece.WIFI, 240, 240, 200),
+            IosV3PiecePlacement(IosV3PreviewPiece.WIFI, 240, 240, DuoPrefs.MAX_IOS_V3_SCALE),
             piecePlacement(pieceHigh, IosV3PreviewPiece.WIFI)
         )
 
