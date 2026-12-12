@@ -7,8 +7,6 @@ import android.graphics.RectF
 import android.os.BatteryManager
 import io.github.kvmy666.duostatusbar.hook.IosBatteryState
 import io.github.kvmy666.duostatusbar.hook.IosGeometry
-import io.github.kvmy666.duostatusbar.hook.IosGlyphRenderer
-import io.github.kvmy666.duostatusbar.hook.IosIconKind
 import io.github.kvmy666.duostatusbar.hook.IosLabelGlyphs
 import io.github.kvmy666.duostatusbar.hook.IosMapping
 import org.junit.Assert.assertEquals
@@ -221,23 +219,15 @@ class IosBlockRendererTest {
         val state = state(wifi = IosV3Wifi(2, IosV3WifiState.VALIDATED))
         val metrics = metrics(state, percentInside = true, inkPx = inkPx)
         val cellRect = metrics.pieces.first { it.piece == IosV3Piece.CELL }.inkRect
-        val wifiPiece = metrics.pieces.first { it.piece == IosV3Piece.WIFI }
-        val wifiRect = wifiPiece.inkRect
+        val wifiRect = metrics.pieces.first { it.piece == IosV3Piece.WIFI }.inkRect
         val bitmap = render(state, metrics)
         val cellInk = requireNotNull(inkBounds(bitmap, cellRect.left, cellRect.right))
         val wifiInk = requireNotNull(inkBounds(bitmap, wifiRect.left, wifiRect.right))
         val actualRatio = wifiInk.height.toFloat() / cellInk.height
         val expectedRatio = 0.944f * inkPx / cellInk.height
-        val wifiBox = IosGeometry.inkBox(IosIconKind.WIFI, wifiPiece.visual)
-        val wide = inkBounds(bitmap, 0f, bitmap.width.toFloat())
         assertEquals(
             "R31h wifi pixel: wifiH=${wifiInk.height} cellH=${cellInk.height} " +
-                "ratio=$actualRatio expected=$expectedRatio\n" +
-                "slot=${wifiPiece.visual.wifiSlot} level=${wifiPiece.visual.wifiLevel}\n" +
-                "inkRect=$wifiRect drawRect=${wifiPiece.drawRect}\n" +
-                "inkBox=$wifiBox artW=${IosGlyphRenderer.artboardWidth(IosIconKind.WIFI, wifiPiece.visual)} " +
-                "artH=${IosGlyphRenderer.artboardHeight(IosIconKind.WIFI, wifiPiece.visual)}\n" +
-                "bitmap=${bitmap.width}x${bitmap.height} wideInk=$wide",
+                "ratio=$actualRatio expected=$expectedRatio",
             expectedRatio,
             actualRatio,
             0.04f

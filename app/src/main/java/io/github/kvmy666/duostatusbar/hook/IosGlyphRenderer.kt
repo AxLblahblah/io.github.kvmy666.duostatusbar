@@ -306,18 +306,23 @@ internal object IosGlyphRenderer {
         // Android 17 has five levels; the module's 0..3 spreads across them.
         val level = (v.wifiLevel * 4f / 3f).roundToInt().coerceIn(0, 4)
         val target = IosGeometry.inkBox(IosIconKind.WIFI, v)
-        drawContours(
-            canvas,
-            Android17Glyphs.WIFI[level],
-            design = RectF(
-                Android17Glyphs.WIFI_INK_LEFT,
-                Android17Glyphs.WIFI_INK_TOP,
-                Android17Glyphs.WIFI_INK_RIGHT,
-                Android17Glyphs.WIFI_INK_BOTTOM
-            ),
-            target = RectF(target.left, target.top, target.right, target.bottom),
-            colour = withAlpha(overrideTint ?: v.tint, 1f, alpha)
-        )
+        // Each WifiShape is one source <path> element and is filled on its own: the subpaths inside
+        // an element interact through the nonzero rule (the outline band), while separate elements
+        // must stack (the lit wedge) instead of cancelling the outline they overlap.
+        for (shape in Android17Glyphs.WIFI[level]) {
+            drawContours(
+                canvas,
+                shape.contours,
+                design = RectF(
+                    Android17Glyphs.WIFI_INK_LEFT,
+                    Android17Glyphs.WIFI_INK_TOP,
+                    Android17Glyphs.WIFI_INK_RIGHT,
+                    Android17Glyphs.WIFI_INK_BOTTOM
+                ),
+                target = RectF(target.left, target.top, target.right, target.bottom),
+                colour = withAlpha(overrideTint ?: v.tint, 1f, alpha)
+            )
+        }
     }
 
     /**

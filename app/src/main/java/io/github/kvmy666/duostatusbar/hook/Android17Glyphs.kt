@@ -6,7 +6,10 @@ import android.graphics.Path
  * GENERATED path tables for the Android 17 status-bar icons, taken from the framework-res
  * vectors in the SystemUI-Mod overlay (ic_wifi_signal_0..4.xml and
  * ic_signal_cellular_0_4_bar..4_4_bar.xml), with each file's group transform baked in.
- * Contour winding is preserved, so a nonzero fill matches the vectors exactly.
+ * Contour winding is preserved and every source <path> element becomes one [WifiShape], so
+ * filling each shape with the nonzero rule reproduces the vectors exactly (the subpaths inside
+ * one element interact through winding, as they do in the original VectorDrawable, while
+ * separate elements never cancel each other).
  * Do not edit the tables by hand; regenerate them from the vectors instead.
  */
 internal object Android17Glyphs {
@@ -31,95 +34,118 @@ internal object Android17Glyphs {
     /** One cell bar: its contour plus the source file's fill alpha. */
     class Bar(val contour: Contour, val alpha: Float)
 
-    /** Wi-Fi levels 0..4, one contour list per level. */
-    val WIFI: Array<Array<Contour>> = arrayOf(
+    /**
+     * One source VectorDrawable <path> element: its closed subpaths, which the nonzero rule
+     * combines exactly as the original element was combined. Elements are drawn separately so
+     * opposite-wound subpaths of different elements never cancel each other's ink.
+     */
+    class WifiShape(val contours: Array<Contour>)
+
+    /** Wi-Fi levels 0..4, one shape list (source <path> elements) per level. */
+    val WIFI: Array<Array<WifiShape>> = arrayOf(
         arrayOf(
-            Contour(floatArrayOf(
-                12f, 4f, 2f, 15.42f, 4f, 18.73f,
-                5.27f, 21.3f, 7.53f, 1f, 12f, 18.85f,
-                1f, 2.7f, 7.53f, 2f, 5.27f, 5.27f,
-                8.58f, 4f, 12f, 4f
-            )),
-            Contour(floatArrayOf(
-                12f, 2f, 2f, 7.25f, 2f, 2.97f,
-                4.08f, 0f, 7.39f, 1f, 12f, 22f,
-                1f, 24f, 7.39f, 2f, 21.03f, 4.08f,
-                16.75f, 2f, 12f, 2f, 1f, 12f,
-                2f
+            WifiShape(arrayOf(
+                Contour(floatArrayOf(
+                    12f, 4f, 2f, 15.42f, 4f, 18.73f,
+                    5.27f, 21.3f, 7.53f, 1f, 12f, 18.85f,
+                    1f, 2.7f, 7.53f, 2f, 5.27f, 5.27f,
+                    8.58f, 4f, 12f, 4f
+                )),
+                Contour(floatArrayOf(
+                    12f, 2f, 2f, 7.25f, 2f, 2.97f,
+                    4.08f, 0f, 7.39f, 1f, 12f, 22f,
+                    1f, 24f, 7.39f, 2f, 21.03f, 4.08f,
+                    16.75f, 2f, 12f, 2f, 1f, 12f,
+                    2f
+                ))
             ))
         ),
         arrayOf(
-            Contour(floatArrayOf(
-                12f, 2.01f, 2f, 7.25f, 2.01f, 2.97f,
-                4.09f, 0f, 7.4f, 1f, 12f, 22f,
-                1f, 24f, 7.4f, 2f, 21.03f, 4.09f,
-                16.75f, 2.01f, 12f, 2.01f
+            WifiShape(arrayOf(
+                Contour(floatArrayOf(
+                    12f, 2.01f, 2f, 7.25f, 2.01f, 2.97f,
+                    4.09f, 0f, 7.4f, 1f, 12f, 22f,
+                    1f, 24f, 7.4f, 2f, 21.03f, 4.09f,
+                    16.75f, 2.01f, 12f, 2.01f
+                )),
+                Contour(floatArrayOf(
+                    12f, 18.86f, 1f, 2.7f, 7.54f, 2f,
+                    5.27f, 5.28f, 8.58f, 4.01f, 12f, 4.01f,
+                    2f, 15.42f, 4.01f, 18.73f, 5.28f, 21.3f,
+                    7.54f, 1f, 12f, 18.86f
+                ))
             )),
-            Contour(floatArrayOf(
-                12f, 18.86f, 1f, 2.7f, 7.54f, 2f,
-                5.27f, 5.28f, 8.58f, 4.01f, 12f, 4.01f,
-                2f, 15.42f, 4.01f, 18.73f, 5.28f, 21.3f,
-                7.54f, 1f, 12f, 18.86f
-            )),
-            Contour(floatArrayOf(
-                16.42f, 16.63f, 1f, 12f, 22f, 1f,
-                7.58f, 16.63f, 2f, 7.73f, 15.89f, 8.06f,
-                15.2f, 8.53f, 14.64f, 2f, 9.35f, 13.64f,
-                10.6f, 13f, 12f, 13f, 2f, 13.4f,
-                13f, 14.65f, 13.64f, 15.47f, 14.64f, 2f,
-                15.94f, 15.2f, 16.27f, 15.89f, 16.42f, 16.63f
+            WifiShape(arrayOf(
+                Contour(floatArrayOf(
+                    16.42f, 16.63f, 1f, 12f, 22f, 1f,
+                    7.58f, 16.63f, 2f, 7.73f, 15.89f, 8.06f,
+                    15.2f, 8.53f, 14.64f, 2f, 9.35f, 13.64f,
+                    10.6f, 13f, 12f, 13f, 2f, 13.4f,
+                    13f, 14.65f, 13.64f, 15.47f, 14.64f, 2f,
+                    15.94f, 15.2f, 16.27f, 15.89f, 16.42f, 16.63f
+                ))
             ))
         ),
         arrayOf(
-            Contour(floatArrayOf(
-                12f, 2f, 2f, 7.25f, 2f, 2.97f,
-                4.08f, 0f, 7.39f, 1f, 12f, 22f,
-                1f, 24f, 7.39f, 2f, 21.03f, 4.08f,
-                16.75f, 2f, 12f, 2f
+            WifiShape(arrayOf(
+                Contour(floatArrayOf(
+                    12f, 2f, 2f, 7.25f, 2f, 2.97f,
+                    4.08f, 0f, 7.39f, 1f, 12f, 22f,
+                    1f, 24f, 7.39f, 2f, 21.03f, 4.08f,
+                    16.75f, 2f, 12f, 2f
+                )),
+                Contour(floatArrayOf(
+                    12f, 18.85f, 1f, 2.7f, 7.53f, 2f,
+                    5.27f, 5.27f, 8.58f, 4f, 12f, 4f,
+                    2f, 15.42f, 4f, 18.73f, 5.27f, 21.3f,
+                    7.53f, 1f, 12f, 18.85f
+                ))
             )),
-            Contour(floatArrayOf(
-                12f, 18.85f, 1f, 2.7f, 7.53f, 2f,
-                5.27f, 5.27f, 8.58f, 4f, 12f, 4f,
-                2f, 15.42f, 4f, 18.73f, 5.27f, 21.3f,
-                7.53f, 1f, 12f, 18.85f
-            )),
-            Contour(floatArrayOf(
-                18.61f, 13.95f, 1f, 12f, 22f, 1f,
-                5.39f, 13.95f, 2f, 5.72f, 13.34f, 6.13f,
-                12.78f, 6.61f, 12.29f, 2f, 7.97f, 10.87f,
-                9.88f, 9.99f, 12f, 9.99f, 2f, 14.12f,
-                9.99f, 16.03f, 10.87f, 17.39f, 12.29f, 2f,
-                17.87f, 12.78f, 18.28f, 13.34f, 18.61f, 13.95f
+            WifiShape(arrayOf(
+                Contour(floatArrayOf(
+                    18.61f, 13.95f, 1f, 12f, 22f, 1f,
+                    5.39f, 13.95f, 2f, 5.72f, 13.34f, 6.13f,
+                    12.78f, 6.61f, 12.29f, 2f, 7.97f, 10.87f,
+                    9.88f, 9.99f, 12f, 9.99f, 2f, 14.12f,
+                    9.99f, 16.03f, 10.87f, 17.39f, 12.29f, 2f,
+                    17.87f, 12.78f, 18.28f, 13.34f, 18.61f, 13.95f
+                ))
             ))
         ),
         arrayOf(
-            Contour(floatArrayOf(
-                12f, 2f, 2f, 7.25f, 2f, 2.97f,
-                4.08f, 0f, 7.39f, 1f, 12f, 22f,
-                1f, 24f, 7.39f, 2f, 21.03f, 4.08f,
-                16.75f, 2f, 12f, 2f
+            WifiShape(arrayOf(
+                Contour(floatArrayOf(
+                    12f, 2f, 2f, 7.25f, 2f, 2.97f,
+                    4.08f, 0f, 7.39f, 1f, 12f, 22f,
+                    1f, 24f, 7.39f, 2f, 21.03f, 4.08f,
+                    16.75f, 2f, 12f, 2f
+                )),
+                Contour(floatArrayOf(
+                    12f, 18.85f, 1f, 2.7f, 7.53f, 2f,
+                    5.27f, 5.27f, 8.58f, 4f, 12f, 4f,
+                    2f, 15.42f, 4f, 18.73f, 5.27f, 21.3f,
+                    7.53f, 1f, 12f, 18.85f
+                ))
             )),
-            Contour(floatArrayOf(
-                12f, 18.85f, 1f, 2.7f, 7.53f, 2f,
-                5.27f, 5.27f, 8.58f, 4f, 12f, 4f,
-                2f, 15.42f, 4f, 18.73f, 5.27f, 21.3f,
-                7.53f, 1f, 12f, 18.85f
-            )),
-            Contour(floatArrayOf(
-                20.7f, 11.41f, 1f, 12f, 22f, 1f,
-                3.3f, 11.41f, 2f, 3.68f, 10.89f, 4.1f,
-                10.42f, 4.56f, 9.98f, 2f, 6.49f, 8.13f,
-                9.1f, 6.99f, 12f, 6.99f, 2f, 14.9f,
-                6.99f, 17.51f, 8.12f, 19.44f, 9.98f, 2f,
-                19.9f, 10.41f, 20.33f, 10.89f, 20.7f, 11.41f
+            WifiShape(arrayOf(
+                Contour(floatArrayOf(
+                    20.7f, 11.41f, 1f, 12f, 22f, 1f,
+                    3.3f, 11.41f, 2f, 3.68f, 10.89f, 4.1f,
+                    10.42f, 4.56f, 9.98f, 2f, 6.49f, 8.13f,
+                    9.1f, 6.99f, 12f, 6.99f, 2f, 14.9f,
+                    6.99f, 17.51f, 8.12f, 19.44f, 9.98f, 2f,
+                    19.9f, 10.41f, 20.33f, 10.89f, 20.7f, 11.41f
+                ))
             ))
         ),
         arrayOf(
-            Contour(floatArrayOf(
-                24f, 7.39f, 1f, 12f, 22f, 1f,
-                0f, 7.39f, 2f, 2.97f, 4.08f, 7.25f,
-                2f, 12f, 2f, 2f, 16.75f, 2f,
-                21.03f, 4.08f, 24f, 7.39f
+            WifiShape(arrayOf(
+                Contour(floatArrayOf(
+                    24f, 7.39f, 1f, 12f, 22f, 1f,
+                    0f, 7.39f, 2f, 2.97f, 4.08f, 7.25f,
+                    2f, 12f, 2f, 2f, 16.75f, 2f,
+                    21.03f, 4.08f, 24f, 7.39f
+                ))
             ))
         )
     )
