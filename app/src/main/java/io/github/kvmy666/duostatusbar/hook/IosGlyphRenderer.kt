@@ -41,6 +41,9 @@ import kotlin.math.roundToInt
  */
 internal object IosGlyphRenderer {
 
+    /** The device's INTER_GLYPH_PADDING_PX between battery percent digits (UnifiedBattery.kt). */
+    private const val BATTERY_INTER_GLYPH_PADDING = 0.8f
+
     /** The artboard width for [kind] in the state described by [visual]. */
     fun artboardWidth(kind: IosIconKind, visual: IosVisual): Float = when (kind) {
         IosIconKind.BATTERY -> IosGeometry.Battery.ARTBOARD_W
@@ -242,9 +245,10 @@ internal object IosGlyphRenderer {
 
     /**
      * Draws the percentage digits the way the device's Compose battery lays them out: the device
-     * [Android17Glyphs.BATTERY_DIGITS] paths at their per-glyph advances, top-aligned on the
-     * 9.01-unit digit line, vertically centred in the body, right-aligned ending at the fill edge
-     * and skipped entirely when the fill is too narrow to hold the whole number.
+     * [Android17Glyphs.BATTERY_DIGITS] paths at their per-glyph advances plus the device's 0.8-unit
+     * inter-glyph padding, top-aligned on the 9.01-unit digit line, vertically centred in the body
+     * and centred as a whole run in the body (BatteryBody's glyph loop). The device draws the number
+     * at every level and never pushes it to the fill edge or drops it when the fill is narrow.
      */
     private fun drawDevicePercent(
         canvas: Canvas,
@@ -256,23 +260,20 @@ internal object IosGlyphRenderer {
         val pct = kotlin.math.ceil(v.batteryLevel * 100f).toInt().coerceIn(0, 100)
         val text = pct.toString()
         var total = 0f
-        for (ch in text) {
+        for ((i, ch) in text.withIndex()) {
             val glyph = Android17Glyphs.BATTERY_DIGITS[ch] ?: return
-            total += glyph.advance
+            total += glyph.advance + (if (i == 0) 0f else BATTERY_INTER_GLYPH_PADDING)
         }
-        val right = Android17Glyphs.BATTERY_BODY_RIGHT * v.batteryLevel.coerceIn(0f, 1f)
-        if (right - total < 0f) return
-
         val top = (Android17Glyphs.BATTERY_BODY_BOTTOM - Android17Glyphs.BATTERY_DIGIT_LINE_HEIGHT) / 2f
         val digits = Path().apply {
             fillType = Path.FillType.WINDING
-            var pen = right - total
+            var pen = (Android17Glyphs.BATTERY_BODY_RIGHT - total) / 2f
             for (ch in text) {
                 val glyph = Android17Glyphs.BATTERY_DIGITS[ch] ?: continue
                 val glyphPath = Android17Glyphs.fillPath(glyph.contours)
                 glyphPath.offset(pen, top)
                 addPath(glyphPath)
-                pen += glyph.advance
+                pen += glyph.advance + BATTERY_INTER_GLYPH_PADDING
             }
             transform(toArtboard)
         }

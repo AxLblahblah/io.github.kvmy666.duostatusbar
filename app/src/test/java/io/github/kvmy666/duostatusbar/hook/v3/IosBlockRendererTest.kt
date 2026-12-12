@@ -293,6 +293,31 @@ class IosBlockRendererTest {
     }
 
     @Test
+    fun `percent digits draw centred in the body at every level`() {
+        val state = state(level = 31)
+        val metrics = metrics(state, percentInside = true)
+        val battery = metrics.pieces.first { it.piece == IosV3Piece.BATTERY }.inkRect
+        val bitmap = render(state, metrics, percentInside = true)
+        // The body spans the left 24/27 of the ink box and the 31% fill ends well left of the body
+        // centre, so white digit ink on both sides of the centre proves the number is centred like
+        // the device's glyph loop instead of hanging off the fill edge (or being dropped when the
+        // fill is too narrow to hold it).
+        val bodyRight = battery.left + battery.width() * 24f / 27f
+        val bodyMidX = (battery.left + bodyRight) / 2f
+        var leftInk = 0
+        var rightInk = 0
+        for (y in (battery.top + 2) until (battery.bottom - 2)) {
+            for (x in (battery.left + 2) until (bodyRight.toInt() - 2)) {
+                val c = bitmap.getPixel(x, y)
+                if (Color.red(c) > 200 && Color.green(c) > 200 && Color.blue(c) > 200) {
+                    if (x < bodyMidX) leftInk++ else rightInk++
+                }
+            }
+        }
+        assertTrue("digits missing entirely at 31%", leftInk > 0 && rightInk > 0)
+    }
+
+    @Test
     fun `a full plugged battery is neutral with no bolt`() {
         // Design §1 line 55: no bolt at full, however the platform reports it as plugged.
         val state = state(
