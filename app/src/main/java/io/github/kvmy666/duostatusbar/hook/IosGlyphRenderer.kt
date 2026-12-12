@@ -201,18 +201,17 @@ internal object IosGlyphRenderer {
         val frame = g.fillPath(g.BATTERY_UNIFIED_FRAME).apply { transform(toArtboard) }
         val cap = g.fillPath(g.BATTERY_UNIFIED_CAP).apply { transform(toArtboard) }
 
-        // BatteryFillDrawable: the fill gutter spans the full canvas height between the two insets and
-        // anchors at the RIGHT edge; the unfilled left part is clipped away by the level.
+        // BatteryFillDrawable: the fill rect shrinks by the inset on BOTH sides, spans the full
+        // canvas height, and the level clips away its unfilled LEFT part (fill anchors right).
+        // Extra padding when nothing is drawn in the foreground
+        // (BatteryLayersDrawable.setFillInsets: 1.5 without foreground content, 0 with it).
         val level = v.batteryLevel.coerceIn(0f, 1f)
-        val fillLeft = tx + g.BATTERY_FILL_LEFT * scale
-        val fillRight = tx + g.BATTERY_FILL_RIGHT * scale
+        val fillInset = if (v.percentInside) 0f else g.BATTERY_FILL_INSET
+        val fillLeft = tx + (g.BATTERY_FILL_LEFT + fillInset) * scale
+        val fillRight = tx + (g.BATTERY_FILL_RIGHT - fillInset) * scale
         val fillTop = ty + (design.top - g.BATTERY_INK_TOP) * scale
         val fillBottom = fillTop + (g.BATTERY_INK_BOTTOM - g.BATTERY_INK_TOP) * scale
         val fillCut = if (level >= 1f) 0f else (fillRight - fillLeft) * (1f - level)
-
-        // Extra padding around the fill when nothing is drawn in the foreground
-        // (BatteryLayersDrawable.setFillInsets: 1.5 without foreground content, 0 with it).
-        val fillInset = if (v.percentInside) 0f else g.BATTERY_FILL_INSET
 
         // The knockout digits erase, so everything this glyph paints shares one isolated layer whenever
         // they can happen; the fill's own CLEAR gap stroke is isolated inside its own layer below.
