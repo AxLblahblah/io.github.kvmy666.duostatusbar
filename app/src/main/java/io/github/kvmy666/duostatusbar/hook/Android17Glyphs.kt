@@ -393,11 +393,13 @@ internal object Android17Glyphs {
                     0f, 10f, 1f, 0f, 4f, 1f, 0f, 4f,))
     )
 
-    // The unified battery's ink bounds on the 24 x 14 canvas (frame path y 0.75..13.25, cap x 0..1.5).
+    // The unified battery's ink bounds are the whole 24 x 14 drawable viewport: the 1.5-unit frame
+    // stroke sits centred on the frame path, so its outer edge lands exactly on the viewport edges
+    // (body path 2.75..23.25 / 0.75..13.25 +- 0.75 stroke), and the drawable clips there.
     const val BATTERY_INK_LEFT = 0f
-    const val BATTERY_INK_TOP = 0.75f
+    const val BATTERY_INK_TOP = 0f
     const val BATTERY_INK_RIGHT = 24f
-    const val BATTERY_INK_BOTTOM = 13.25f
+    const val BATTERY_INK_BOTTOM = 14f
 
     // BatteryFillDrawable companion constants: the fill gutter and the frame stroke width.
     const val BATTERY_FILL_LEFT = 3.5f

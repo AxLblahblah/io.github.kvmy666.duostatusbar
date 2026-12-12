@@ -297,14 +297,14 @@ class IosCanvasRasterTest {
         }
         assertTrue("cell region blank", ink(40, 20, 230, 130) > 800)
         assertTrue("wifi region blank", ink(235, 20, 370, 130) > 800)
-        // The Android 17 unified battery CONTAIN-fits a 24x14 canvas into the battery seat. Its
-        // dim gutter always fills the body, so ink is level-independent: a numpy rasterization of
-        // all evidence states measures a worst battery region of ~10.2k (dark) and a worst whole
-        // strip of ~14.1k. 5000 / 10000 keep a blank-regression margin that still tolerates the
-        // unsimulated digit knockout erasing part of the gutter.
+        // The Android 17 unified battery CONTAIN-fits its 24x14 viewport (frame stroke included)
+        // into the battery seat. Its dim gutter always fills the body, so ink is level-independent:
+        // a numpy rasterization of all evidence states measures a worst battery region of ~8.2k and
+        // a worst whole strip of ~12.1k. 5000 / 9000 keep a blank-regression margin that still
+        // tolerates the unsimulated digit knockout erasing part of the gutter.
         assertTrue("battery region blank", ink(380, 20, 610, 130) > 5000)
-        // Worst whole-strip state (dark dual) measures ~14.1k.
-        assertTrue("whole strip blank", ink(0, 0, 664, 173) > 10000)
+        // Worst whole-strip state (dark dual) measures ~12.1k.
+        assertTrue("whole strip blank", ink(0, 0, 664, 173) > 9000)
     }
 
     private fun writeIfRequested(bitmap: Bitmap, fileName: String) {

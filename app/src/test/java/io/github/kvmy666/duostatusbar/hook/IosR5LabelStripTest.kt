@@ -72,9 +72,9 @@ class IosR5LabelStripTest {
             2f
         )
         // The 54.04-unit gap was measured to the old body left edge; the A17 unified battery is
-        // CONTAIN-fitted into the same seat and is height-limited (24 x 12.5 ink into 207.2 x 100 ->
-        // fit 8), so its 192-unit-wide ink (cap left edge included) is centred in the seat and starts
-        // (seatW - glyphW) / 2 units right of BODY_LEFT.
+        // CONTAIN-fitted into the same seat and is height-limited (the 24 x 14 viewport incl. the
+        // frame stroke into 207.2 x 100 -> fit ~7.14), so its 24-unit-wide viewport is centred in
+        // the seat and its ink (the filled cap) starts (seatW - glyphW) / 2 units right of BODY_LEFT.
         val b = IosGeometry.Battery
         val seatW = b.CAP_LEFT + b.CAP_W - b.BODY_LEFT
         val batteryDesignW = Android17Glyphs.BATTERY_INK_RIGHT - Android17Glyphs.BATTERY_INK_LEFT

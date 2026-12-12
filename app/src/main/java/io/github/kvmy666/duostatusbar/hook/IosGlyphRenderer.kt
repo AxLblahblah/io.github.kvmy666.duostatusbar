@@ -229,7 +229,8 @@ internal object IosGlyphRenderer {
             canvas.drawPath(frame, clear)
             canvas.restoreToCount(fillLayer)
 
-            // The frame stroke and the cap: full tint ink, exactly like the A17 frame layer. The
+            // The frame stroke and the cap: full tint ink, exactly like the A17 frame layer - the
+            // frame path is STROKE 1.5 and the cap path is FILL in battery_unified_frame.xml. The
             // unified battery has no bolt and no plus - the state is carried by the fill colour alone.
             val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
@@ -239,7 +240,8 @@ internal object IosGlyphRenderer {
             }
             stroke.color = withAlpha(tint, 1f, alpha)
             canvas.drawPath(frame, stroke)
-            canvas.drawPath(cap, stroke)
+            fill.color = withAlpha(tint, 1f, alpha)
+            canvas.drawPath(cap, fill)
 
             if (v.percentInside) {
                 // LOW/CHARGING/CHARGING_SAVER: solid white digits. NORMAL/SAVER/PLUGGED_NOT_CHARGING:
