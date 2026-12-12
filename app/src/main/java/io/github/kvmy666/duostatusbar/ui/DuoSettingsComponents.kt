@@ -15,11 +15,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -44,6 +49,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -631,13 +637,43 @@ internal fun LabelledSlider(
                 modifier = Modifier.padding(start = if (preview == null) 0.dp else 12.dp)
             )
         }
-        LiquidGlassSlider(
-            value = value,
-            onValueChange = onChange,
-            range = range,
-            steps = steps,
-            enabled = enabled,
-            contentDescription = label
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SliderStepButton(
+                icon = Icons.Rounded.Remove,
+                description = stringResource(R.string.settings_slider_decrease),
+                enabled = enabled && value > range.start
+            ) { onChange((value - 1f).coerceIn(range.start, range.endInclusive)) }
+            Box(Modifier.weight(1f)) {
+                LiquidGlassSlider(
+                    value = value,
+                    onValueChange = onChange,
+                    range = range,
+                    steps = steps,
+                    enabled = enabled,
+                    contentDescription = label
+                )
+            }
+            SliderStepButton(
+                icon = Icons.Rounded.Add,
+                description = stringResource(R.string.settings_slider_increase),
+                enabled = enabled && value < range.endInclusive
+            ) { onChange((value + 1f).coerceIn(range.start, range.endInclusive)) }
+        }
+    }
+}
+
+@Composable
+private fun SliderStepButton(
+    icon: ImageVector,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

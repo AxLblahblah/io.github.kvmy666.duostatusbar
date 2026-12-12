@@ -20,6 +20,8 @@
     <string name="settings_percent_height_detail">Raise the number above a camera hole.</string>
     <string name="settings_size">Size</string>
     <string name="settings_size_live">Applies at once when live apply is on.</string>
+    <string name="settings_slider_decrease">Decrease</string>
+    <string name="settings_slider_increase">Increase</string>
     <string name="settings_restart">Restart</string>
     <string name="restart_safe_mode_warning">Restarting often can put LSPosed in safe mode.</string>
     <!-- Both restart routes failed; %1$s is the su/root reason (e.g. su path and errno). -->
