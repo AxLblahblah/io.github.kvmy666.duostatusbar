@@ -125,6 +125,7 @@ android {
         buildConfigField("String", "TELEGRAM_RELAY_KEY", "\"${kotlinStringLiteral(relayKey)}\"")
         ndk {
             abiFilters += "arm64-v8a"
+            abiFilters += "armeabi-v7a"
         }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
