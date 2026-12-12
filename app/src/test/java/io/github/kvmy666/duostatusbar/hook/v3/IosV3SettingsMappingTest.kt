@@ -120,7 +120,7 @@ class IosV3SettingsMappingTest {
             settings.iosV3Placement(IosV3Surface.HOME).yDp,
             0f
         )
-        assertEquals(2f, settings.iosV3LayoutConfig(IosV3Surface.HOME).blockScale, 0f)
+        assertEquals(DuoPrefs.MAX_IOS_V3_SCALE / 100f, settings.iosV3LayoutConfig(IosV3Surface.HOME).blockScale, 0f)
         val cell = settings.copy(iosV3Mode = DuoPrefs.IOS_V3_ADVANCED)
             .iosV3LayoutConfig(IosV3Surface.HOME)
             .pieces.getValue(IosV3Piece.CELL)
