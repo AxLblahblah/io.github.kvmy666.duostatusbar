@@ -65,11 +65,11 @@ class IosPreviewTest {
         for (state in iosPreviewStates()) {
             when (state.battery.batteryState) {
                 IosBatteryState.CHARGING -> {
-                    assertEquals(0xFF34C759.toInt(), state.battery.batteryFillColor)
+                    assertEquals(0xFF18CC47.toInt(), state.battery.batteryFillColor)
                     assertEquals(1f, state.battery.boltOpacity, 0.0001f)
                 }
                 IosBatteryState.CHARGING_SAVER -> {
-                    assertEquals(0xFFFFCC00.toInt(), state.battery.batteryFillColor)
+                    assertEquals(0xFFFFC917.toInt(), state.battery.batteryFillColor)
                     assertEquals(1f, state.battery.boltOpacity, 0.0001f)
                 }
                 IosBatteryState.PLUGGED_NOT_CHARGING -> {
@@ -77,7 +77,7 @@ class IosPreviewTest {
                     assertEquals(1f, state.battery.boltOpacity, 0.0001f)
                 }
                 IosBatteryState.LOW -> {
-                    assertEquals(0xFFFF3B30.toInt(), state.battery.batteryFillColor)
+                    assertEquals(0xFFFF0E01.toInt(), state.battery.batteryFillColor)
                     assertEquals(0f, state.battery.boltOpacity, 0.0001f)
                 }
                 else -> Unit

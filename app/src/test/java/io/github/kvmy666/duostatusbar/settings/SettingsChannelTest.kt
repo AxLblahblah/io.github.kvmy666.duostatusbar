@@ -1446,9 +1446,14 @@ class SettingsChannelTest {
         }
         oldCursor.moveToFirst()
         val oldRow = DuoSettingsClient.fromCursor(oldCursor, Configuration.ORIENTATION_PORTRAIT)
-        assertFalse("a missing trace column must keep tracing off", oldRow.v3PullTrace)
+        assertTrue("the trace pair must survive in an old 157-value push", oldRow.v3PullTrace)
+        assertFalse("the missing force-dual column must stay off", oldRow.iosForceDualSim)
         val oldLandscape = DuoSettingsClient.fromCursor(oldCursor, Configuration.ORIENTATION_LANDSCAPE)
-        assertFalse("a missing landscape trace column must keep tracing off", oldLandscape.v3PullTrace)
+        assertTrue(
+            "the landscape trace pair must survive in an old 157-value push",
+            oldLandscape.v3PullTrace
+        )
+        assertFalse(oldLandscape.iosForceDualSim)
 
         // An even older 153-value push predates the beta pair as well. The beta slot is a deprecated
         // placeholder now, so a missing pair is indistinguishable from the default: zero either way.

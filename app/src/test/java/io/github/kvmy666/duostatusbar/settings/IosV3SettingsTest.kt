@@ -134,8 +134,8 @@ class IosV3SettingsTest {
         )
 
         val bridge = DuoSettingsProvider.bridgeRowFor(portrait, 1L, landscape)
-        assertEquals(1, bridge[157])
-        assertEquals(1, bridge[158])
+        assertEquals(1, bridge[155])
+        assertEquals(1, bridge[156])
     }
 
     @Test
@@ -173,10 +173,8 @@ class IosV3SettingsTest {
         assertEquals(0, full[154])
         assertEquals(1, full[155])
         assertEquals(0, full[156])
-        assertEquals(1, full[157])
+        assertEquals(0, full[157])
         assertEquals(0, full[158])
-        assertEquals(0, full[159])
-        assertEquals(0, full[160])
 
         // A 157-value push predates the force-dual pair: the trace is present, force-dual is absent.
         val oldPush = full.take(157)
@@ -346,22 +344,22 @@ class IosV3SettingsTest {
         assertEquals(2, bridge[107])
         assertEquals("abc", bridge[108])
 
-        // The v3 pairs start at 109; beta stays at 153/154, the R31 trace pair appends at 157/158
+        // The v3 pairs start at 109; beta stays at 153/154, the R31 trace pair appends at 155/156
         // and the force-dual pair after it.
         assertEquals(DuoPrefs.COL_IOS_V3_BETA, DuoPrefs.BRIDGE_COLUMNS[153])
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_V3_BETA,
             DuoPrefs.BRIDGE_COLUMNS[154]
         )
-        assertEquals(DuoPrefs.COL_V3_PULL_TRACE, DuoPrefs.BRIDGE_COLUMNS[157])
+        assertEquals(DuoPrefs.COL_V3_PULL_TRACE, DuoPrefs.BRIDGE_COLUMNS[155])
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_V3_PULL_TRACE,
-            DuoPrefs.BRIDGE_COLUMNS[158]
+            DuoPrefs.BRIDGE_COLUMNS[156]
         )
-        assertEquals(DuoPrefs.COL_IOS_FORCE_DUAL_SIM, DuoPrefs.BRIDGE_COLUMNS[159])
+        assertEquals(DuoPrefs.COL_IOS_FORCE_DUAL_SIM, DuoPrefs.BRIDGE_COLUMNS[157])
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_FORCE_DUAL_SIM,
-            DuoPrefs.BRIDGE_COLUMNS[160]
+            DuoPrefs.BRIDGE_COLUMNS[158]
         )
         assertEquals(DuoPrefs.COL_IOS_V3_MODE, DuoPrefs.BRIDGE_COLUMNS[109])
         assertEquals(

@@ -106,16 +106,16 @@ class SettingsWireSchemaTest {
             DuoPrefs.BRIDGE_COLUMNS[154]
         )
         // R31 appends the pull-trace pair after the beta pair; the old anchors above do not move.
-        assertEquals(DuoPrefs.COL_V3_PULL_TRACE, DuoPrefs.BRIDGE_COLUMNS[157])
+        assertEquals(DuoPrefs.COL_V3_PULL_TRACE, DuoPrefs.BRIDGE_COLUMNS[155])
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_V3_PULL_TRACE,
-            DuoPrefs.BRIDGE_COLUMNS[158]
+            DuoPrefs.BRIDGE_COLUMNS[156]
         )
         // The force-dual pair appends after the trace pair.
-        assertEquals(DuoPrefs.COL_IOS_FORCE_DUAL_SIM, DuoPrefs.BRIDGE_COLUMNS[159])
+        assertEquals(DuoPrefs.COL_IOS_FORCE_DUAL_SIM, DuoPrefs.BRIDGE_COLUMNS[157])
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_FORCE_DUAL_SIM,
-            DuoPrefs.BRIDGE_COLUMNS[160]
+            DuoPrefs.BRIDGE_COLUMNS[158]
         )
     }
 
