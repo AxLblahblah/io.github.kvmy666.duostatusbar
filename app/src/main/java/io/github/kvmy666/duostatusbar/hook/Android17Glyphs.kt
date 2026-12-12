@@ -13,6 +13,10 @@ import android.graphics.Path
  * - Cellular: packages/SettingsLib/res/drawable/ic_mobile_0..4_4_bar.xml, the vectors
  *   SignalDrawable wraps (ic_mobile_level_list), viewport 16 x 12. Four rounded bars;
  *   the first `level` bars are full, the rest keep the source's 0.45 fill alpha ([Bar]).
+ * - Battery: the framework batterymeter config strings (core/res/res/values/config.xml)
+ *   that ThemedBatteryDrawable loads - config_batterymeterPerimeterPath, the bolt and the
+ *   power-save plus - on the 12 x 20 batterymeter canvas ([BATTERY_PERIMETER], [BATTERY_BOLT],
+ *   [BATTERY_PLUS]); the fill mask is applied as the BATTERY_FILL_* rect.
  *
  * Contour winding is preserved. Do not edit the tables by hand; regenerate them from the
  * vectors instead.
@@ -367,6 +371,47 @@ internal object Android17Glyphs {
             )
         )
     )
+
+    // -----------------------------------------------------------------------------------------
+    // The battery meter, extracted verbatim from the android17-release framework config strings
+    // that ThemedBatteryDrawable loads (core/res/res/values/config.xml; all on the 12 x 20
+    // batterymeter canvas):
+    // - BATTERY_PERIMETER: config_batterymeterPerimeterPath - the body outline (rounded corners,
+    //   top nub) plus the inner opening as a second, opposite-wound subpath, so the WINDING fill
+    //   leaves the wall as a ring.
+    // - BATTERY_BOLT: config_batterymeterBoltPath, knocked out of the body while charging.
+    // - BATTERY_PLUS: config_batterymeterPowersavePath, the power-save plus sign.
+    // The fill mask (config_batterymeterFillMask) is the plain rect (2,4)-(10,18); it is applied
+    // through the BATTERY_FILL_* constants below because ThemedBatteryDrawable fills it as a
+    // bottom-up level rect, not a contour.
+    val BATTERY_PERIMETER: Array<Contour> = arrayOf(
+        Contour(floatArrayOf(                    3.5f, 2f, 1f, 3.5f, 2f, 1f, 1.33f, 2f, 2f, 0.6f, 2f, 0f, 2.6f, 0f, 3.33f, 1f, 0f, 13f, 1f, 0f, 18.67f, 2f, 0f, 19.4f
+                    0.6f, 20f, 1.33f, 20f, 1f, 10.66f, 20f, 2f, 11.4f, 20f, 12f, 19.4f, 12f, 18.67f, 1f, 12f, 13f, 1f, 12f, 3.33f, 2f
+                    12f, 2.6f, 11.4f, 2f, 10.67f, 2f, 1f, 8.5f, 2f, 1f, 8.5f, 0f, 1f, 3.5f, 0f, 1f, 3.5f, 2f))
+        Contour(floatArrayOf(                    2f, 18f, 1f, 2f, 11f, 1f, 2f, 4f, 1f, 10f, 4f, 1f, 10f, 13f, 1f, 10f, 18f, 1f, 2f, 18f, 1f, 2f, 18f, 1f, 2f, 18f))
+    )
+    val BATTERY_BOLT: Array<Contour> = arrayOf(
+        Contour(floatArrayOf(                    5f, 17.5f, 1f, 5f, 12f, 1f, 3f, 12f, 1f, 7f, 4.5f, 1f, 7f, 10f, 1f, 9f, 10f, 1f, 5f, 17.5f, 1f, 5f, 17.5f))
+    )
+    val BATTERY_PLUS: Array<Contour> = arrayOf(
+        Contour(floatArrayOf(                    9f, 10f, 1f, 7f, 10f, 1f, 7f, 8f, 1f, 5f, 8f, 1f, 5f, 10f, 1f, 3f, 10f, 1f, 3f, 12f, 1f, 5f, 12f, 1f, 5f, 14f, 1f
+                    7f, 14f, 1f, 7f, 12f, 1f, 9f, 12f, 1f, 9f, 10f))
+    )
+
+    /** Design ink box of the batterymeter canvas. */
+    const val BATTERY_INK_LEFT = 0f
+    const val BATTERY_INK_TOP = 0f
+    const val BATTERY_INK_RIGHT = 12f
+    const val BATTERY_INK_BOTTOM = 20f
+
+    /** config_batterymeterFillMask: the interior the level rect fills bottom-up. */
+    const val BATTERY_FILL_LEFT = 2f
+    const val BATTERY_FILL_TOP = 4f
+    const val BATTERY_FILL_RIGHT = 10f
+    const val BATTERY_FILL_BOTTOM = 18f
+
+    /** ThemedBatteryDrawable's fill-protection stroke around the charging bolt, in canvas units. */
+    const val BATTERY_BOLT_STROKE = 3f
 
     /** Builds the winding fill path for a contour list. */
     fun fillPath(contours: Array<Contour>): Path {

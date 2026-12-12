@@ -2,6 +2,7 @@ package io.github.kvmy666.duostatusbar.hook
 
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
@@ -26,8 +27,12 @@ import kotlin.math.roundToInt
  * ic_wifi_0..3 and the ic_mobile_*_4_bar vectors behind SignalDrawable). Each icon's design ink box is
  * fitted CONTAIN-centred into the [IosGeometry.inkBox] the iOS layout promises, so every downstream
  * ink-box placement (including the v3 block rows) keeps landing on the drawn ink. The battery keeps
- * the iOS seat and state model but takes the Android body shape: a small-corner-radius rounded rect
- * and a plain rounded nub instead of the stadium body and half-capsule.
+ * the iOS seat and state model but draws the Android 17 batterymeter itself: the 12 x 20 canvas of
+ * the framework config strings ThemedBatteryDrawable loads ([Android17Glyphs.BATTERY_PERIMETER] and
+ * friends), fitted CONTAIN-centred into the battery seat. The frame is the tint at full ink, the
+ * level fills the interior bottom-up (full at >= 95, like ThemedBatteryDrawable), charging knocks
+ * the config bolt out of the body behind the 3-unit protection stroke, power-save draws the config
+ * plus, and the percentage digits are fitted inside the interior.
  *
  * Dual SIM has two artboards besides the full block: when a per-slot row draws only the compressed
  * data bars or only the other SIM's indicator, the renderer uses the row artboard added to
@@ -136,15 +141,9 @@ internal object IosGlyphRenderer {
 
     // ------------------------------------------------------------------------------- battery
 
-    /** Android 17 battery shape: a small-radius body and a plain rounded nub. */
-    private const val A17_BODY_RADIUS = 9f
-    private const val A17_CAP_H = 50f
-    private const val A17_CAP_RADIUS = 2f
-
     private fun drawBattery(canvas: Canvas, v: IosVisual, alpha: Float, overrideTint: Int?) {
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-        val b = IosGeometry.Battery
-        val body = RectF(b.BODY_LEFT, b.BODY_TOP, b.BODY_LEFT + b.BODY_W, b.BODY_TOP + b.BODY_H)
+        val g = Android17Glyphs
 
         // The dynamic fill is the tint for NORMAL; every fixed state colour is kept as-is.
         val bodyFill = if (v.batteryState == IosBatteryState.NORMAL) {
@@ -153,11 +152,6 @@ internal object IosGlyphRenderer {
             v.batteryFillColor
         }
         val tint = overrideTint ?: v.tint
-
-        // R11 colour rule (`.pm/out-r11/measurements.md` §4): the remainder/nub is the tint at a
-        // state-aware alpha — LOW and CHARGING measure 0.30, every other state keeps the R9 ink rule
-        // (dark ink 0.30, light ink 0.50). The nub uses the same factor below.
-        val remainderAlpha = IosGeometry.remainderAlpha(tint, v.batteryState)
 
         // R6 item 6 / R9 / R11: `percentInside` is a TRUE knockout in NORMAL and SAVER. LOW (red
         // critical), CHARGING (green) and CHARGING_SAVER (yellow) draw SOLID WHITE digits instead: the
@@ -171,121 +165,159 @@ internal object IosGlyphRenderer {
             else -> false
         }
         val knockout = v.percentInside && !solidDigits
-        val layer = if (knockout) canvas.saveLayer(null, null) else -1
+
+        // The 12 x 20 batterymeter canvas, CONTAIN-fitted and centred into the promised seat box.
+        val target = IosGeometry.inkBox(IosIconKind.BATTERY, v)
+        val design = RectF(
+            g.BATTERY_INK_LEFT,
+            g.BATTERY_INK_TOP,
+            g.BATTERY_INK_RIGHT,
+            g.BATTERY_INK_BOTTOM
+        )
+        val scale = min(target.width() / design.width(), target.height() / design.height())
+        if (scale <= 0f || !scale.isFinite()) return
+        val toArtboard = Matrix().apply {
+            setScale(scale, scale)
+            postTranslate(
+                target.centerX() - design.centerX() * scale,
+                target.centerY() - design.centerY() * scale
+            )
+        }
+
+        // ThemedBatteryDrawable fills the interior mask bottom-up; at 95+ the fill is the whole
+        // interior. The level rect already sits inside the mask, so no extra clip is needed.
+        val level = v.batteryLevel.coerceIn(0f, 1f)
+        val fillTop = if (level >= 0.95f) {
+            g.BATTERY_FILL_TOP
+        } else {
+            g.BATTERY_FILL_TOP + (g.BATTERY_FILL_BOTTOM - g.BATTERY_FILL_TOP) * (1f - level)
+        }
+
+        val perimeter = g.fillPath(g.BATTERY_PERIMETER).apply { transform(toArtboard) }
+        val levelPath = Path().apply {
+            addRect(
+                g.BATTERY_FILL_LEFT,
+                fillTop,
+                g.BATTERY_FILL_RIGHT,
+                g.BATTERY_FILL_BOTTOM,
+                Path.Direction.CW
+            )
+            transform(toArtboard)
+        }
+        val bolt = g.fillPath(g.BATTERY_BOLT).apply { transform(toArtboard) }
+        val plus = g.fillPath(g.BATTERY_PLUS).apply { transform(toArtboard) }
+
+        // The bolt's CLEAR protection stroke and the knockout digits both erase, so everything this
+        // glyph paints shares one isolated layer whenever either can happen.
+        val boltDrawn = !v.percentInside && v.boltOpacity > 0f
+        val layer = if (knockout || boltDrawn) canvas.saveLayer(null, null) else -1
         try {
-            // Uncharged remainder: one rounded body at the luminance alpha. It is NEUTRAL ink (the
-            // bar tint), not the fixed state colour. The corner radius is the Android 17 one, not
-            // the iOS stadium radius.
-            val remainder = Path().apply {
-                addRoundRect(body, A17_BODY_RADIUS, A17_BODY_RADIUS, Path.Direction.CW)
-            }
-            fill.color = withAlpha(tint, remainderAlpha, alpha)
-            canvas.drawPath(remainder, fill)
+            // The body frame: outline wall and nub at full tint ink, exactly like the A17 single-tone
+            // meter (dualTone=false draws perimeter and level in the same paint).
+            fill.color = withAlpha(tint, 1f, alpha)
+            canvas.drawPath(perimeter, fill)
 
-            // Charged part: clipped by the body, so the left corners stay round and the split is
-            // straight. Opaque and flush left-to-right (R9).
-            canvas.save()
-            canvas.clipPath(remainder)
             fill.color = withAlpha(bodyFill, 1f, alpha)
-            canvas.drawRect(
-                b.BODY_LEFT,
-                b.BODY_TOP,
-                b.BODY_LEFT + b.fillWidth(v.batteryLevel),
-                b.BODY_TOP + b.BODY_H,
-                fill
-            )
-            canvas.restore()
+            canvas.drawPath(levelPath, fill)
 
-            // Separate rounded-rect nub, same neutral ink as the remainder; full ink at 100 %. It
-            // keeps the iOS nub's seat ([CAP_LEFT], [IosGeometry.Battery.CAP_H] centre) but takes
-            // the Android 17 proportions.
-            val nubTop = b.CAP_TOP + (b.CAP_H - A17_CAP_H) / 2f
-            val nubFactor = if (v.batteryLevel >= 1f) 1f else remainderAlpha
-            fill.color = withAlpha(tint, nubFactor, alpha)
-            canvas.drawRoundRect(
-                b.CAP_LEFT,
-                nubTop,
-                b.CAP_LEFT + b.CAP_W,
-                nubTop + A17_CAP_H,
-                A17_CAP_RADIUS,
-                A17_CAP_RADIUS,
-                fill
-            )
+            if (boltDrawn) {
+                // ThemedBatteryDrawable cuts the bolt out of the unified body, then redraws the bolt
+                // in the level colour behind a CLEAR protection stroke so the bolt never touches the
+                // wall. The bolt is the same ink as the body, never white.
+                val protection = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = g.BATTERY_BOLT_STROKE * scale
+                    strokeJoin = Paint.Join.ROUND
+                    strokeCap = Paint.Cap.ROUND
+                    xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                }
+                canvas.drawPath(bolt, protection)
+                fill.color = withAlpha(bodyFill, v.boltOpacity, alpha)
+                canvas.drawPath(bolt, fill)
+            } else if (v.batteryState == IosBatteryState.SAVER) {
+                // Power save draws the config plus sign in the body colour over the level fill.
+                fill.color = withAlpha(tint, 1f, alpha)
+                canvas.drawPath(plus, fill)
+            }
 
             if (v.percentInside) {
                 // LOW/CHARGING/CHARGING_SAVER: solid white digits. NORMAL/SAVER/PLUGGED_NOT_CHARGING:
                 // CLEAR stroke holes.
-                drawPercentInside(canvas, v, solid = solidDigits, alpha = alpha)
-            } else if (v.boltOpacity > 0f) {
-                // R9: no digits -> a solid system-ink bolt (~67 x 92), centred, no outline.
-                fill.color = withAlpha(tint, v.boltOpacity, alpha)
-                canvas.drawPath(IosDigits.largeBoltPath(), fill)
+                drawPercentInside(
+                    canvas,
+                    v,
+                    solid = solidDigits,
+                    alpha = alpha,
+                    interior = RectF(
+                        toArtboard.mapX(g.BATTERY_FILL_LEFT),
+                        toArtboard.mapY(g.BATTERY_FILL_TOP),
+                        toArtboard.mapX(g.BATTERY_FILL_RIGHT),
+                        toArtboard.mapY(g.BATTERY_FILL_BOTTOM)
+                    )
+                )
             }
         } finally {
-            if (knockout) canvas.restoreToCount(layer)
+            if (layer != -1) canvas.restoreToCount(layer)
         }
     }
 
     /**
-     * Draws the percentage digits as traced filled even-odd contours, plus the optional inline bolt.
+     * Draws the percentage digits as traced filled even-odd contours, scaled to fit the batterymeter
+     * interior the way the A17 meter draws its percent: centred in [interior], sized by the drawn ink
+     * box to 55 % of the interior height while keeping 90 % of the interior width clear.
      *
-     * [solid] is the R11 solid-digit rule for LOW, CHARGING and CHARGING_SAVER: solid white digits and,
-     * when present, the inline bolt is solid white too (no layer). Otherwise the digit ink band and the
-     * inline bolt are CLEAR fills so the real background shows through; glyph counters stay body ink
-     * because they are holes of the even-odd path, not cleared areas. The digits shift left to make
-     * room for the 40 x 59 bolt at the measured 5-unit gap.
+     * [solid] is the R11 solid-digit rule for LOW, CHARGING and CHARGING_SAVER: solid white digits.
+     * Otherwise the digits are CLEAR fills so the body ink behind them shows through; glyph counters
+     * stay body ink because they are holes of the even-odd path, not cleared areas. There is no inline
+     * bolt: the A17 meter never draws the bolt and the percent together.
      */
-    private fun drawPercentInside(canvas: Canvas, v: IosVisual, solid: Boolean, alpha: Float) {
-        val b = IosGeometry.Battery
+    private fun drawPercentInside(
+        canvas: Canvas,
+        v: IosVisual,
+        solid: Boolean,
+        alpha: Float,
+        interior: RectF
+    ) {
         val pct = (v.batteryLevel * 100f).roundToInt().coerceIn(0, 100)
         val text = pct.toString()
-        val centreX = b.BODY_LEFT + b.BODY_W / 2f
-        val centreY = b.BODY_TOP + b.BODY_H / 2f
-        val textTop = centreY - IosDigits.CAP_HEIGHT / 2f
-        val hasBolt = v.boltOpacity > 0f
-        val textWidth = IosDigits.textInkWidth(text)
-        val group = IosDigits.groupWidth(text, withBolt = hasBolt)
-        val left = centreX - group / 2f
 
-        // ONE even-odd filled path for the whole percentage: a glyph is placed at its pen and the
-        // pen walks the measured ink-left advance.
+        // ONE even-odd filled path for the whole percentage, laid out at natural cap size from a
+        // zero pen; the ink box is measured from the path itself so the fit and the centring agree.
         val digits = Path().apply {
             fillType = Path.FillType.EVEN_ODD
-            var pen = left
+            var pen = 0f
             for (ch in text) {
                 val glyph = IosDigits.glyph(ch)
-                addPath(IosDigits.buildPath(glyph, pen, textTop))
+                addPath(IosDigits.buildPath(glyph, pen, 0f))
                 pen += glyph.advance
             }
         }
+        val natural = RectF()
+        digits.computeBounds(natural, true)
+        if (natural.isEmpty) return
+        val capH = min(
+            interior.height() * 0.55f,
+            interior.width() * 0.9f * IosDigits.CAP_HEIGHT / natural.width()
+        )
+        val fit = capH / IosDigits.CAP_HEIGHT
+        if (fit <= 0f || !fit.isFinite()) return
+        val toInterior = Matrix().apply {
+            setScale(fit, fit)
+            postTranslate(
+                interior.centerX() - natural.centerX() * fit,
+                interior.centerY() - natural.centerY() * fit
+            )
+        }
+        digits.transform(toInterior)
 
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
         if (solid) {
             fill.color = withAlpha(Color.WHITE, 1f, alpha)
             canvas.drawPath(digits, fill)
-            if (hasBolt) {
-                // LOW/CHARGING/CHARGING_SAVER keep the inline bolt too, as solid white at the same
-                // measured seat (the dark charging reference measures a solid white bolt).
-                val boltX = left + textWidth + IosDigits.INLINE_BOLT_GAP + IosDigits.INLINE_BOLT_W / 2f
-                val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.FILL
-                    color = withAlpha(Color.WHITE, 1f, alpha)
-                }
-                canvas.drawPath(IosDigits.inlineBoltPath(boltX, centreY), white)
-            }
             return
         }
-
         fill.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
         canvas.drawPath(digits, fill)
-        if (hasBolt) {
-            val boltX = left + textWidth + IosDigits.INLINE_BOLT_GAP + IosDigits.INLINE_BOLT_W / 2f
-            val clear = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.FILL
-                xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-            }
-            canvas.drawPath(IosDigits.inlineBoltPath(boltX, centreY), clear)
-        }
     }
 
     // ----------------------------------------------------------------------------------- wifi

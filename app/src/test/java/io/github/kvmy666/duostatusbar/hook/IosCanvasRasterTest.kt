@@ -297,7 +297,12 @@ class IosCanvasRasterTest {
         }
         assertTrue("cell region blank", ink(40, 20, 230, 130) > 800)
         assertTrue("wifi region blank", ink(235, 20, 370, 130) > 800)
-        assertTrue("battery region blank", ink(380, 20, 610, 130) > 2500)
+        // The Android 17 batterymeter is a narrow vertical glyph CONTAIN-fit into the battery seat:
+        // its ring plus a 15 % fill measure ~1730 ink pixels in the worst state (dark, low), against
+        // ~4550 at 100 % light. 1200 keeps a wide blank-regression margin above zero without
+        // demanding the old wide-body ink.
+        assertTrue("battery region blank", ink(380, 20, 610, 130) > 1200)
+        // Worst whole-strip state (dark dual, 15 %) measures ~5690.
         assertTrue("whole strip blank", ink(0, 0, 664, 173) > 4500)
     }
 
