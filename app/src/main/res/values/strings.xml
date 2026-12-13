@@ -352,6 +352,8 @@
     <string name="settings_ios_force_dual_sim">Force dual SIM rows</string>
     <string name="settings_ios_force_dual_sim_detail">Draw the second SIM row even when only one SIM is active, mirroring the first</string>
     <string name="settings_ios_percent_inside_detail">Puts the battery number inside the icon.</string>
+    <string name="settings_ios_percent_low_only">Show percentage only when low</string>
+    <string name="settings_ios_percent_low_only_detail">Hides the battery number until the battery is at 20% or below</string>
     <string name="settings_ios_piece_unsupported">Not available on this UI: %1$s</string>
     <string name="settings_ios_piece_engine">Drawing</string>
     <string name="settings_ios_piece_battery">Battery</string>

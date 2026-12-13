@@ -224,6 +224,7 @@ internal class IosV3Engine(
     private val stockHeightProvider: () -> Int? = { null },
     private var percentInside: Boolean = false,
     private var forceDualSim: Boolean = false,
+    private var percentLowOnly: Boolean = false,
     private val lowThreshold: Int = IosMapping.FALLBACK_LOW_THRESHOLD,
     private val systemUiClassLoader: ClassLoader = context.classLoader,
     private val userListProvider: () -> Set<String>? = { null },
@@ -532,6 +533,29 @@ internal class IosV3Engine(
         }
     }
 
+    /**
+     * Applies the user's percent-low-only choice to a live engine. The digits only render at or below
+     * the low threshold, so an attached block is remeasured and redrawn with the same state; nothing
+     * is created and no surface is reattached.
+     */
+    @Synchronized
+    internal fun setPercentLowOnly(value: Boolean) {
+        if (percentLowOnly == value) return
+        percentLowOnly = value
+        try {
+            remeasureAndRedraw()
+        } catch (_: Throwable) {
+        }
+    }
+
+    /**
+     * The percent-inside value the block should draw with: the raw setting, suppressed while the
+     * battery is above the low threshold and the percent-low-only switch is on. The geometry stays
+     * measured with the raw [percentInside], so the digits appear in place instead of shifting seats.
+     */
+    private fun drawPercentInside(state: IosV3BlockState): Boolean =
+        percentInside && (!percentLowOnly || state.battery.level <= lowThreshold)
+
     /** Mirrors SIM 1 into a second row when the force-dual switch is on and only one SIM exists. */
     private fun withForceDualSim(state: IosV3BlockState): IosV3BlockState {
         if (!forceDualSim) return state
@@ -556,7 +580,7 @@ internal class IosV3Engine(
         )
         val previous = lastMetrics
         lastMetrics = metrics
-        block.setBlock(state, metrics, lowThreshold, percentInside)
+        block.setBlock(state, metrics, lowThreshold, drawPercentInside(state))
         val host = attachedHost
         if (host != null) {
             if (previous == null ||
@@ -612,7 +636,7 @@ internal class IosV3Engine(
                 percentInside
             )
             lastMetrics = metrics
-            renderer.setBlock(state, metrics, lowThreshold, percentInside)
+            renderer.setBlock(state, metrics, lowThreshold, drawPercentInside(state))
             if (previous == null ||
                 previous.drawWidth != metrics.drawWidth ||
                 previous.drawHeight != metrics.drawHeight
@@ -974,7 +998,7 @@ internal class IosV3Engine(
         // measure/layout; the renderer is offscreen and is never inserted into the tree.
         val stockEnd = IosV3RowProof.endInWindow(node.view)
         val renderer = view ?: newBlock()
-        renderer.setBlock(state, metrics, lowThreshold, percentInside)
+        renderer.setBlock(state, metrics, lowThreshold, drawPercentInside(state))
         val registered = runCatching {
             IosV3HostGate.register(
                 node.view,
@@ -1076,7 +1100,7 @@ internal class IosV3Engine(
         val renderer = newBlock()
         if (metrics != null) {
             lastMetrics = metrics
-            renderer.setBlock(state, metrics, lowThreshold, percentInside)
+            renderer.setBlock(state, metrics, lowThreshold, drawPercentInside(state))
         }
         view = renderer
         attached = true
@@ -1126,7 +1150,7 @@ internal class IosV3Engine(
                     percentInside
                 )
                 lastMetrics = metrics
-                view?.setBlock(state, metrics, lowThreshold, percentInside)
+                view?.setBlock(state, metrics, lowThreshold, drawPercentInside(state))
                 val host = attachedHost
                 if (host != null) {
                     if (previous == null ||
@@ -1215,7 +1239,7 @@ internal class IosV3Engine(
             val currentState = lastState
             val currentMetrics = lastMetrics
             if (currentState != null && currentMetrics != null) {
-                updated.setBlock(currentState, currentMetrics, lowThreshold, percentInside)
+                updated.setBlock(currentState, currentMetrics, lowThreshold, drawPercentInside(currentState))
             }
         }
         val root = attachedRoot
@@ -1673,7 +1697,7 @@ internal class IosV3Engine(
         val state = lastState
         val metrics = lastMetrics
         if (state != null && metrics != null) {
-            renderer.setBlock(state, metrics, lowThreshold, percentInside)
+            renderer.setBlock(state, metrics, lowThreshold, drawPercentInside(state))
         }
         return renderer
     }

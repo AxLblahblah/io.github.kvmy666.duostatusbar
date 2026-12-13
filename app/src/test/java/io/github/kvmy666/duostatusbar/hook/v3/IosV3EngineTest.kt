@@ -803,6 +803,52 @@ class IosV3EngineTest {
     }
 
     @Test
+    fun `percent low only hides the digits until the battery reaches the low threshold`() {
+        val gateway = FakeGateway(raw())
+        val engine = build(gateway = gateway, percentInside = true, prover = { true })
+        enterIos()
+        val host = HostBatteryMeterView(context)
+        val row = hostRow(host)
+        assertTrue(engine.start())
+        assertEquals(AttachResult.Attached, engine.attach(IosV3Surface.HOME, row, host))
+        val renderer = engine.rendererForTest()!!
+        assertTrue(
+            "the inside digits draw before the switch is on: ${renderer.contentDescription}",
+            renderer.contentDescription.toString().contains("Battery 80 percent")
+        )
+
+        engine.setPercentLowOnly(true)
+
+        assertFalse(
+            "digits above the threshold stay hidden: ${renderer.contentDescription}",
+            renderer.contentDescription.toString().contains("Battery 80 percent")
+        )
+
+        gateway.raw = raw(level = 20)
+        gateway.trigger()
+
+        assertTrue(
+            "digits at the threshold show: ${renderer.contentDescription}",
+            renderer.contentDescription.toString().contains("Battery 20 percent")
+        )
+
+        gateway.raw = raw(level = 80)
+        gateway.trigger()
+
+        assertFalse(
+            "digits above the threshold hide again: ${renderer.contentDescription}",
+            renderer.contentDescription.toString().contains("Battery 80 percent")
+        )
+
+        engine.setPercentLowOnly(false)
+
+        assertTrue(
+            "turning the switch off restores the digits: ${renderer.contentDescription}",
+            renderer.contentDescription.toString().contains("Battery 80 percent")
+        )
+    }
+
+    @Test
     fun `thirty rapid settings changes update the host once each and do not oscillate the row`() {
         val engine = build(prover = { true })
         enterIos()

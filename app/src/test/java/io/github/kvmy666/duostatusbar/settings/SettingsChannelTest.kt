@@ -1423,16 +1423,17 @@ class SettingsChannelTest {
     }
 
     @Test
-    fun `an old 157 value bridge push keeps force-dual off and a 159 value push round trips`() {
-        // The force-dual pair is the last portrait+landscape pair in BRIDGE_COLUMNS: a schema-2 build
-        // that predates it pushes 157 values, and the new column must fall back to off rather than shift.
+    fun `an old 157 value bridge push keeps the new tails off and a 163 value push round trips`() {
+        // The percent-low-only pair is the last portrait+landscape pair in BRIDGE_COLUMNS: a schema-2
+        // build that predates a newer pair pushes fewer values, and the missing columns must fall back
+        // to off rather than shift.
         val full = DuoSettingsProvider.bridgeRowFor(
             DuoSettings(v3PullTrace = true),
             1L
         )
-        assertEquals("the bridge layout carries both appended pairs", 159, full.size)
+        assertEquals("the bridge layout carries every appended pair", 163, full.size)
         val old = full.toList().dropLast(2)
-        assertEquals(157, old.size)
+        assertEquals(161, old.size)
 
         val newCursor = MatrixCursor(DuoPrefs.COLUMNS).apply {
             addRow(DuoSettingsClient.bridgeValuesToRow(full.toList()))
@@ -1446,18 +1447,29 @@ class SettingsChannelTest {
         }
         oldCursor.moveToFirst()
         val oldRow = DuoSettingsClient.fromCursor(oldCursor, Configuration.ORIENTATION_PORTRAIT)
-        assertTrue("the trace pair must survive in an old 157-value push", oldRow.v3PullTrace)
-        assertFalse("the missing force-dual column must stay off", oldRow.iosForceDualSim)
+        assertTrue("the trace pair must survive in an old 161-value push", oldRow.v3PullTrace)
+        assertFalse("the missing percent-low-only column must stay off", oldRow.iosPercentLowOnly)
         val oldLandscape = DuoSettingsClient.fromCursor(oldCursor, Configuration.ORIENTATION_LANDSCAPE)
         assertTrue(
-            "the landscape trace pair must survive in an old 157-value push",
+            "the landscape trace pair must survive in an old 161-value push",
             oldLandscape.v3PullTrace
         )
-        assertFalse(oldLandscape.iosForceDualSim)
+        assertFalse(oldLandscape.iosPercentLowOnly)
+
+        // An older 157-value push predates the force-dual pair as well: both tails stay off.
+        val older = full.toList().dropLast(6)
+        assertEquals(157, older.size)
+        val olderRow = DuoSettingsClient.bridgeValuesToRow(older)
+        assertNull(olderRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_PERCENT_LOW_ONLY)])
+        val olderCursor = MatrixCursor(DuoPrefs.COLUMNS).apply { addRow(olderRow) }
+        olderCursor.moveToFirst()
+        val olderRead = DuoSettingsClient.fromCursor(olderCursor, Configuration.ORIENTATION_PORTRAIT)
+        assertFalse(olderRead.iosForceDualSim)
+        assertFalse(olderRead.iosPercentLowOnly)
 
         // An even older 153-value push predates the beta pair as well. The beta slot is a deprecated
         // placeholder now, so a missing pair is indistinguishable from the default: zero either way.
-        val oldest = full.toList().dropLast(6)
+        val oldest = full.toList().dropLast(10)
         assertEquals(153, oldest.size)
         val oldestRow = DuoSettingsClient.bridgeValuesToRow(oldest)
         assertNull(oldestRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_V3_BETA)])

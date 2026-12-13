@@ -21,9 +21,9 @@ import org.robolectric.shadows.ShadowContextImpl
  * R29 iOS v3 placement model: mode + per-surface block placement + advanced per-piece placement.
  *
  * The positional wire is append-only. The pre-v3 bridge anchors (indices 0..106), the wire schema
- * (107) and the install id (108) must not move; the 25 v3 columns are appended as portrait+landscape
+ * (107) and the install id (108) must not move; the 26 v3 columns are appended as portrait+landscape
  * pairs from index 109. [DuoSettingsProvider.rowFor] keeps the provider order, so its metadata stays
- * last at 157/158 while the bridge metadata is fixed at 107/108.
+ * last at 159/160 while the bridge metadata is fixed at 107/108.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -31,7 +31,7 @@ class IosV3SettingsTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    /** The 23 v3 portrait names in the spec's field order, after [DuoPrefs.COL_HIDE_EXTRAS]. */
+    /** The 26 v3 portrait names in the spec's field order, after [DuoPrefs.COL_HIDE_EXTRAS]. */
     private val v3Tail = listOf(
         DuoPrefs.COL_IOS_V3_MODE,
         DuoPrefs.COL_IOS_V3_HOME_X, DuoPrefs.COL_IOS_V3_HOME_Y, DuoPrefs.COL_IOS_V3_HOME_SCALE,
@@ -42,7 +42,7 @@ class IosV3SettingsTest {
         DuoPrefs.COL_IOS_V3_WIFI_X, DuoPrefs.COL_IOS_V3_WIFI_Y, DuoPrefs.COL_IOS_V3_WIFI_SCALE,
         DuoPrefs.COL_IOS_V3_BATTERY_X, DuoPrefs.COL_IOS_V3_BATTERY_Y, DuoPrefs.COL_IOS_V3_BATTERY_SCALE,
         DuoPrefs.COL_IOS_V3_BETA, DuoPrefs.COL_V3_PULL_TRACE,
-        DuoPrefs.COL_IOS_FORCE_DUAL_SIM
+        DuoPrefs.COL_IOS_FORCE_DUAL_SIM, DuoPrefs.COL_IOS_PERCENT_LOW_ONLY
     )
 
     @Before
@@ -79,9 +79,9 @@ class IosV3SettingsTest {
     }
 
     @Test
-    fun `the provider row is 159 values and the removed V2 slots are documented placeholders`() {
+    fun `the provider row is 161 values and the removed V2 slots are documented placeholders`() {
         val row = DuoSettingsProvider.rowFor(DuoSettings(), 1L)
-        assertEquals(159, row.size)
+        assertEquals(161, row.size)
         assertEquals(DuoPrefs.COLUMNS.size, row.size)
 
         val placeholders = mapOf(
@@ -105,7 +105,7 @@ class IosV3SettingsTest {
         }
 
         val bridge = DuoSettingsProvider.bridgeRowFor(DuoSettings(), 1L)
-        assertEquals(159, bridge.size)
+        assertEquals(163, bridge.size)
         assertEquals(0, bridge[89])
         assertEquals(0, bridge[96])
         assertEquals(DuoPrefs.SIM_DISPLAY_AUTO, bridge[95])
@@ -160,14 +160,14 @@ class IosV3SettingsTest {
     }
 
     @Test
-    fun `an older 157-value push keeps the new tails off and a 159-value row round trips`() {
+    fun `an older 157-value push keeps the new tails off and a 163-value row round trips`() {
         val full = DuoSettingsProvider.bridgeRowFor(
             DuoSettings(v3PullTrace = true, iosForceDualSim = false),
             9L,
             DuoSettings(v3PullTrace = false),
             installId = "install"
         )
-        assertEquals(159, full.size)
+        assertEquals(163, full.size)
         // The beta pair is a deprecated placeholder, zero in both orientations.
         assertEquals(0, full[153])
         assertEquals(0, full[154])
@@ -175,8 +175,11 @@ class IosV3SettingsTest {
         assertEquals(0, full[156])
         assertEquals(0, full[157])
         assertEquals(0, full[158])
+        assertEquals(0, full[159])
+        assertEquals(0, full[160])
 
-        // A 157-value push predates the force-dual pair: the trace is present, force-dual is absent.
+        // A 157-value push predates the force-dual and percent-low-only pairs: the trace is present,
+        // the newer tails are absent.
         val oldPush = full.take(157)
         val oldRow = DuoSettingsClient.bridgeValuesToRow(oldPush)
         assertEquals(0, oldRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_V3_BETA)])
@@ -184,6 +187,10 @@ class IosV3SettingsTest {
         assertNull(oldRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_FORCE_DUAL_SIM)])
         assertNull(
             oldRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_FORCE_DUAL_SIM)]
+        )
+        assertNull(oldRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_PERCENT_LOW_ONLY)])
+        assertNull(
+            oldRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_PERCENT_LOW_ONLY)]
         )
         val oldCursor = MatrixCursor(DuoPrefs.COLUMNS).apply { addRow(oldRow) }
         oldCursor.moveToFirst()
@@ -197,7 +204,7 @@ class IosV3SettingsTest {
         assertNull(oldestRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_V3_BETA)])
         assertNull(oldestRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_V3_PULL_TRACE)])
 
-        // A 159-value row round trips both appended pairs into the provider-order row by name.
+        // A 163-value row round trips every appended pair into the provider-order row by name.
         val newRow = DuoSettingsClient.bridgeValuesToRow(full.toList())
         assertEquals(0, newRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_V3_BETA)])
         assertEquals(
@@ -210,6 +217,7 @@ class IosV3SettingsTest {
             newRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.LAND_PREFIX + DuoPrefs.COL_V3_PULL_TRACE)]
         )
         assertEquals(0, newRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_FORCE_DUAL_SIM)])
+        assertEquals(0, newRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_PERCENT_LOW_ONLY)])
         val cursor = MatrixCursor(DuoPrefs.COLUMNS).apply { addRow(newRow) }
         cursor.moveToFirst()
         assertEquals(9L, DuoSettingsClient.fromCursor(cursor, Configuration.ORIENTATION_PORTRAIT).revision)
@@ -237,6 +245,10 @@ class IosV3SettingsTest {
             "the appended force-dual switch must not shift an old value",
             inPortrait.iosForceDualSim
         )
+        assertFalse(
+            "the appended percent-low-only switch must not shift an old value",
+            inPortrait.iosPercentLowOnly
+        )
 
         val inLandscape = DuoSettingsClient.fromCursor(cursor, Configuration.ORIENTATION_LANDSCAPE)
         assertEquals(170, inLandscape.sizePercent)
@@ -244,6 +256,7 @@ class IosV3SettingsTest {
         assertEquals(42L, inLandscape.revision)
         assertFalse(inLandscape.v3PullTrace)
         assertFalse(inLandscape.iosForceDualSim)
+        assertFalse(inLandscape.iosPercentLowOnly)
     }
 
     @Test
@@ -271,18 +284,18 @@ class IosV3SettingsTest {
     }
 
     @Test
-    fun `the provider row is 159 columns with 79 portrait 78 landscape and metadata last`() {
+    fun `the provider row is 161 columns with 80 portrait 79 landscape and metadata last`() {
         val row = DuoSettingsProvider.rowFor(DuoSettings(), 1L)
-        assertEquals(159, DuoPrefs.COLUMNS.size)
-        assertEquals(79, DuoPrefs.PORTRAIT_COLUMNS.size)
-        assertEquals(78, DuoPrefs.LANDSCAPE_COLUMNS.size)
+        assertEquals(161, DuoPrefs.COLUMNS.size)
+        assertEquals(80, DuoPrefs.PORTRAIT_COLUMNS.size)
+        assertEquals(79, DuoPrefs.LANDSCAPE_COLUMNS.size)
         assertEquals(DuoPrefs.COLUMNS.size, row.size)
 
-        // Provider metadata stays last (157/158); bridge metadata is fixed at 107/108.
-        assertEquals(DuoPrefs.COL_WIRE_SCHEMA, DuoPrefs.COLUMNS[157])
-        assertEquals(DuoPrefs.COL_INSTALL_ID, DuoPrefs.COLUMNS[158])
-        assertEquals(DuoPrefs.WIRE_SCHEMA, row[157])
-        assertEquals("", row[158])
+        // Provider metadata stays last (159/160); bridge metadata is fixed at 107/108.
+        assertEquals(DuoPrefs.COL_WIRE_SCHEMA, DuoPrefs.COLUMNS[159])
+        assertEquals(DuoPrefs.COL_INSTALL_ID, DuoPrefs.COLUMNS[160])
+        assertEquals(DuoPrefs.WIRE_SCHEMA, row[159])
+        assertEquals("", row[160])
 
         // v3 starts at portrait index 54, exactly where the pre-v3 portrait list ended.
         assertEquals(54, DuoPrefs.V3_PORTRAIT_START)
@@ -318,7 +331,7 @@ class IosV3SettingsTest {
         )
         val bridge = DuoSettingsProvider.bridgeRowFor(portrait, 42L, landscape, installId = "abc")
 
-        assertEquals(159, bridge.size)
+        assertEquals(163, bridge.size)
         // Pre-v3 anchors do not move.
         assertEquals(DuoPrefs.COL_ENABLED, DuoPrefs.BRIDGE_COLUMNS[0])
         assertEquals(DuoPrefs.COL_IOS_MODE, DuoPrefs.BRIDGE_COLUMNS[44])
@@ -344,8 +357,8 @@ class IosV3SettingsTest {
         assertEquals(2, bridge[107])
         assertEquals("abc", bridge[108])
 
-        // The v3 pairs start at 109; beta stays at 153/154, the R31 trace pair appends at 155/156
-        // and the force-dual pair after it.
+        // The v3 pairs start at 109; beta stays at 153/154, the R31 trace pair appends at 155/156,
+        // the force-dual pair after it, then the percent-low-only pair.
         assertEquals(DuoPrefs.COL_IOS_V3_BETA, DuoPrefs.BRIDGE_COLUMNS[153])
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_V3_BETA,
@@ -360,6 +373,11 @@ class IosV3SettingsTest {
         assertEquals(
             DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_FORCE_DUAL_SIM,
             DuoPrefs.BRIDGE_COLUMNS[158]
+        )
+        assertEquals(DuoPrefs.COL_IOS_PERCENT_LOW_ONLY, DuoPrefs.BRIDGE_COLUMNS[159])
+        assertEquals(
+            DuoPrefs.LAND_PREFIX + DuoPrefs.COL_IOS_PERCENT_LOW_ONLY,
+            DuoPrefs.BRIDGE_COLUMNS[160]
         )
         assertEquals(DuoPrefs.COL_IOS_V3_MODE, DuoPrefs.BRIDGE_COLUMNS[109])
         assertEquals(

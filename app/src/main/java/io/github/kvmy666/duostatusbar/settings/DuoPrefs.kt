@@ -246,7 +246,12 @@ data class DuoSettings(
      * mirroring the first is drawn. Appended after [v3PullTrace]; an older install reads the off
      * default.
      */
-    val iosForceDualSim: Boolean = false
+    val iosForceDualSim: Boolean = false,
+    /**
+     * Hide the battery percent digits until the battery is at or below the low threshold (20 %).
+     * Appended after [iosForceDualSim]; an older install reads the off default.
+     */
+    val iosPercentLowOnly: Boolean = false
 ) {
     companion object {
         /** The classic ring drawing (`res/raw/duo_old.riv`), the pre-existing look. */
@@ -484,6 +489,8 @@ object DuoPrefs {
     const val COL_V3_PULL_TRACE = "v3_pull_trace"
     /** Force-dual-SIM switch; appended after [COL_V3_PULL_TRACE], never reordered. */
     const val COL_IOS_FORCE_DUAL_SIM = "ios_force_dual_sim"
+    /** Percent-low-only switch; appended after [COL_IOS_FORCE_DUAL_SIM], never reordered. */
+    const val COL_IOS_PERCENT_LOW_ONLY = "ios_percent_low_only"
 
     /** Simple mode (the new default): one block; advanced mode positions each piece separately. */
     const val IOS_V3_SIMPLE = "simple"
@@ -602,7 +609,8 @@ object DuoPrefs {
         COL_IOS_V3_BATTERY_X, COL_IOS_V3_BATTERY_Y, COL_IOS_V3_BATTERY_SCALE,
         COL_IOS_V3_BETA,
         COL_V3_PULL_TRACE,
-        COL_IOS_FORCE_DUAL_SIM
+        COL_IOS_FORCE_DUAL_SIM,
+        COL_IOS_PERCENT_LOW_ONLY
     )
 
     /** Landscape columns appended after [PORTRAIT_COLUMNS]. An older module ignores names it does not know. */
@@ -615,8 +623,8 @@ object DuoPrefs {
      * The column set the module expects; kept in one place so both sides cannot drift.
      *
      * The two wire-metadata columns are appended after the landscape tail, in [COLUMNS] order. They are
-     * deliberately **not** part of [PORTRAIT_COLUMNS]/[LANDSCAPE_COLUMNS]: portrait is 78 and landscape
-     * 77, and the metadata stays last at [COLUMNS] 155/156, so the per-orientation read/fallback logic
+     * deliberately **not** part of [PORTRAIT_COLUMNS]/[LANDSCAPE_COLUMNS]: portrait is 80 and landscape
+     * 79, and the metadata stays last at [COLUMNS] 159/160, so the per-orientation read/fallback logic
      * and the backup export are unchanged.
      */
     val COLUMNS: Array<String> = PORTRAIT_COLUMNS + LANDSCAPE_COLUMNS +
@@ -658,7 +666,7 @@ object DuoPrefs {
      *
      * Only then are the v3 columns appended as portrait+landscape pairs starting at 109:
      * [PORTRAIT_COLUMNS].drop([V3_PORTRAIT_START]) zipped with the matching landscape slice. The result
-     * is 109 + 24*2 = 157 values.
+     * is 109 + 26*2 = 161 values.
      *
      * Any future setting must append a new portrait+landscape pair **after** this block; never insert
      * one, because every older module reads by position.
@@ -899,7 +907,8 @@ object DuoPrefs {
         iosV3BatteryY = v3Offset(p, key(COL_IOS_V3_BATTERY_Y)),
         iosV3BatteryScale = v3Scale(p, key(COL_IOS_V3_BATTERY_SCALE)),
         v3PullTrace = p.getBoolean(key(COL_V3_PULL_TRACE), false),
-        iosForceDualSim = p.getBoolean(key(COL_IOS_FORCE_DUAL_SIM), false)
+        iosForceDualSim = p.getBoolean(key(COL_IOS_FORCE_DUAL_SIM), false),
+        iosPercentLowOnly = p.getBoolean(key(COL_IOS_PERCENT_LOW_ONLY), false)
     )
     }
 
@@ -1107,6 +1116,7 @@ object DuoPrefs {
         putInt(prefix + COL_IOS_V3_BATTERY_SCALE, settings.iosV3BatteryScale)
         putBoolean(prefix + COL_V3_PULL_TRACE, settings.v3PullTrace)
         putBoolean(prefix + COL_IOS_FORCE_DUAL_SIM, settings.iosForceDualSim)
+        putBoolean(prefix + COL_IOS_PERCENT_LOW_ONLY, settings.iosPercentLowOnly)
     }
 
     fun revision(context: Context): Long =

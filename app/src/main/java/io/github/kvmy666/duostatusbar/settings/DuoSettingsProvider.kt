@@ -283,7 +283,9 @@ class DuoSettingsProvider : ContentProvider() {
             // Debug-only v3 pull trace, appended last in [DuoPrefs.PORTRAIT_COLUMNS] order.
             if (settings.v3PullTrace) 1 else 0,
             // Force-dual-SIM switch, appended after the pull trace.
-            if (settings.iosForceDualSim) 1 else 0
+            if (settings.iosForceDualSim) 1 else 0,
+            // Percent-low-only switch, appended after the force-dual switch.
+            if (settings.iosPercentLowOnly) 1 else 0
         )
     }
 }

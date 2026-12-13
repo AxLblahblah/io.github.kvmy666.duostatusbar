@@ -255,6 +255,12 @@ internal fun IosModeSection(
                 checked = settings.iosForceDualSim,
                 enabled = iosTuningEnabled(settings, available)
             ) { onUpdate(settings.copy(iosForceDualSim = it)) }
+            SettingSwitch(
+                label = stringResource(R.string.settings_ios_percent_low_only),
+                detail = stringResource(R.string.settings_ios_percent_low_only_detail),
+                checked = settings.iosPercentLowOnly,
+                enabled = iosTuningEnabled(settings, available)
+            ) { onUpdate(settings.copy(iosPercentLowOnly = it)) }
         }
     }
 }
