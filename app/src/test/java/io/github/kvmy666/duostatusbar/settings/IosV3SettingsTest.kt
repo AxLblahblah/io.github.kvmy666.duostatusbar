@@ -105,7 +105,7 @@ class IosV3SettingsTest {
         }
 
         val bridge = DuoSettingsProvider.bridgeRowFor(DuoSettings(), 1L)
-        assertEquals(163, bridge.size)
+        assertEquals(161, bridge.size)
         assertEquals(0, bridge[89])
         assertEquals(0, bridge[96])
         assertEquals(DuoPrefs.SIM_DISPLAY_AUTO, bridge[95])
@@ -160,14 +160,14 @@ class IosV3SettingsTest {
     }
 
     @Test
-    fun `an older 157-value push keeps the new tails off and a 163-value row round trips`() {
+    fun `an older 157-value push keeps the new tails off and a 161-value row round trips`() {
         val full = DuoSettingsProvider.bridgeRowFor(
             DuoSettings(v3PullTrace = true, iosForceDualSim = false),
             9L,
             DuoSettings(v3PullTrace = false),
             installId = "install"
         )
-        assertEquals(163, full.size)
+        assertEquals(161, full.size)
         // The beta pair is a deprecated placeholder, zero in both orientations.
         assertEquals(0, full[153])
         assertEquals(0, full[154])
@@ -204,7 +204,7 @@ class IosV3SettingsTest {
         assertNull(oldestRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_V3_BETA)])
         assertNull(oldestRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_V3_PULL_TRACE)])
 
-        // A 163-value row round trips every appended pair into the provider-order row by name.
+        // A 161-value row round trips every appended pair into the provider-order row by name.
         val newRow = DuoSettingsClient.bridgeValuesToRow(full.toList())
         assertEquals(0, newRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_V3_BETA)])
         assertEquals(
@@ -331,7 +331,7 @@ class IosV3SettingsTest {
         )
         val bridge = DuoSettingsProvider.bridgeRowFor(portrait, 42L, landscape, installId = "abc")
 
-        assertEquals(163, bridge.size)
+        assertEquals(161, bridge.size)
         // Pre-v3 anchors do not move.
         assertEquals(DuoPrefs.COL_ENABLED, DuoPrefs.BRIDGE_COLUMNS[0])
         assertEquals(DuoPrefs.COL_IOS_MODE, DuoPrefs.BRIDGE_COLUMNS[44])

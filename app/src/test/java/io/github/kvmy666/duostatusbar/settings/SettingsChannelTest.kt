@@ -229,9 +229,9 @@ class SettingsChannelTest {
     @Test
     fun `the iOS columns are appended without moving design style or hidden stock icons`() {
         // Append-only: existing installs read the old positions, so the new columns may never move.
-        assertEquals(159, DuoPrefs.COLUMNS.size)
-        assertEquals(79, DuoPrefs.PORTRAIT_COLUMNS.size)
-        assertEquals(78, DuoPrefs.LANDSCAPE_COLUMNS.size)
+        assertEquals(161, DuoPrefs.COLUMNS.size)
+        assertEquals(80, DuoPrefs.PORTRAIT_COLUMNS.size)
+        assertEquals(79, DuoPrefs.LANDSCAPE_COLUMNS.size)
         // The pre-v3 portrait block ends at 53 (the deprecated hide-extras placeholder); v3 starts at 54.
         assertEquals(DuoPrefs.COL_HIDE_EXTRAS, DuoPrefs.PORTRAIT_COLUMNS[DuoPrefs.V3_PORTRAIT_START - 1])
         assertEquals(DuoPrefs.COL_IOS_PERCENT_INSIDE, DuoPrefs.PORTRAIT_COLUMNS[DuoPrefs.V3_PORTRAIT_START - 2])
@@ -378,7 +378,7 @@ class SettingsChannelTest {
         val standard = DuoSettingsProvider.rowFor(portrait, 42L, landscape)
         val bridge = DuoSettingsProvider.bridgeRowFor(portrait, 42L, landscape)
 
-        assertEquals(159, bridge.size)
+        assertEquals(161, bridge.size)
         assertEquals(
             89,
             DuoPrefs.LEGACY_PORTRAIT_COUNT + DuoPrefs.LEGACY_LANDSCAPE_COUNT
@@ -1423,7 +1423,7 @@ class SettingsChannelTest {
     }
 
     @Test
-    fun `an old 157 value bridge push keeps the new tails off and a 163 value push round trips`() {
+    fun `an old 159 value bridge push keeps percent-low-only off and a 161 value push round trips`() {
         // The percent-low-only pair is the last portrait+landscape pair in BRIDGE_COLUMNS: a schema-2
         // build that predates a newer pair pushes fewer values, and the missing columns must fall back
         // to off rather than shift.
@@ -1431,9 +1431,9 @@ class SettingsChannelTest {
             DuoSettings(v3PullTrace = true),
             1L
         )
-        assertEquals("the bridge layout carries every appended pair", 163, full.size)
+        assertEquals("the bridge layout carries every appended pair", 161, full.size)
         val old = full.toList().dropLast(2)
-        assertEquals(161, old.size)
+        assertEquals(159, old.size)
 
         val newCursor = MatrixCursor(DuoPrefs.COLUMNS).apply {
             addRow(DuoSettingsClient.bridgeValuesToRow(full.toList()))
@@ -1447,17 +1447,17 @@ class SettingsChannelTest {
         }
         oldCursor.moveToFirst()
         val oldRow = DuoSettingsClient.fromCursor(oldCursor, Configuration.ORIENTATION_PORTRAIT)
-        assertTrue("the trace pair must survive in an old 161-value push", oldRow.v3PullTrace)
+        assertTrue("the trace pair must survive in an old 159-value push", oldRow.v3PullTrace)
         assertFalse("the missing percent-low-only column must stay off", oldRow.iosPercentLowOnly)
         val oldLandscape = DuoSettingsClient.fromCursor(oldCursor, Configuration.ORIENTATION_LANDSCAPE)
         assertTrue(
-            "the landscape trace pair must survive in an old 161-value push",
+            "the landscape trace pair must survive in an old 159-value push",
             oldLandscape.v3PullTrace
         )
         assertFalse(oldLandscape.iosPercentLowOnly)
 
         // An older 157-value push predates the force-dual pair as well: both tails stay off.
-        val older = full.toList().dropLast(6)
+        val older = full.toList().dropLast(4)
         assertEquals(157, older.size)
         val olderRow = DuoSettingsClient.bridgeValuesToRow(older)
         assertNull(olderRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_PERCENT_LOW_ONLY)])
@@ -1469,7 +1469,7 @@ class SettingsChannelTest {
 
         // An even older 153-value push predates the beta pair as well. The beta slot is a deprecated
         // placeholder now, so a missing pair is indistinguishable from the default: zero either way.
-        val oldest = full.toList().dropLast(10)
+        val oldest = full.toList().dropLast(8)
         assertEquals(153, oldest.size)
         val oldestRow = DuoSettingsClient.bridgeValuesToRow(oldest)
         assertNull(oldestRow[DuoPrefs.COLUMNS.indexOf(DuoPrefs.COL_IOS_V3_BETA)])

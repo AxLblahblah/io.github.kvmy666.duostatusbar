@@ -75,7 +75,7 @@ class SettingsWireSchemaTest {
 
     @Test
     fun `bridge layout keeps the 107 anchors, pins metadata, then appends v3 pairs`() {
-        assertEquals(163, DuoPrefs.BRIDGE_COLUMNS.size)
+        assertEquals(161, DuoPrefs.BRIDGE_COLUMNS.size)
         assertEquals(DuoPrefs.COL_ENABLED, DuoPrefs.BRIDGE_COLUMNS[0])
         assertEquals(DuoPrefs.COL_IOS_MODE, DuoPrefs.BRIDGE_COLUMNS[44])
         assertEquals(DuoPrefs.LAND_PREFIX + DuoPrefs.COL_ENABLED, DuoPrefs.BRIDGE_COLUMNS[45])
