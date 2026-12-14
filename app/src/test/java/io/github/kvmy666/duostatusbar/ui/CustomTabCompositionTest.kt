@@ -22,6 +22,7 @@ class CustomTabCompositionTest {
             CustomCard.IOS_MODE,
             CustomCard.ENGINE,
             CustomCard.CUSTOMIZE,
+            CustomCard.GLASS,
             CustomCard.ANIMATIONS,
             CustomCard.APPEARANCE,
             CustomCard.SIM,
