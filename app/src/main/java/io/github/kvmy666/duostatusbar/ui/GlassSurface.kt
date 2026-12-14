@@ -189,6 +189,10 @@ fun GlassSurface(
     shadow: (() -> Shadow)? = { Shadow.Default },
     content: @Composable () -> Unit
 ) {
+    // The user's glass style scales the material: blur and tint are percent-of-token, the lens is
+    // percent-of-token with an off switch, and dispersion follows the chromatic toggle.
+    val style = currentGlassStyle()
+    val tinted = tint.copy(alpha = (tint.alpha * style.tintScale).coerceIn(0f, 1f))
     // ColorDuo's liquid navigation has no shadow; the rim is the only edge. Cards keep the iOS layer.
     val depth = if (liquid) {
         modifier
@@ -212,12 +216,12 @@ fun GlassSurface(
                     contrast = GlassTokens.CONTRAST,
                     saturation = GlassTokens.SATURATION
                 )
-                blur((blurRadius * GlassQuality.blurScale).toPx())
-                if (liquid && GlassQuality.lensEnabled) lens(
-                    refractionHeight = GlassTokens.NavigationLensHeight.toPx(),
-                    refractionAmount = GlassTokens.NavigationLensAmount.toPx(),
+                blur((blurRadius * GlassQuality.blurScale * style.blurScale).toPx())
+                if (liquid && GlassQuality.lensEnabled && style.lensEnabled) lens(
+                    refractionHeight = (GlassTokens.NavigationLensHeight * style.lensScale).toPx(),
+                    refractionAmount = (GlassTokens.NavigationLensAmount * style.lensScale).toPx(),
                     depthEffect = true,
-                    chromaticAberration = true
+                    chromaticAberration = style.chromatic
                 )
             },
             highlight = highlight,
@@ -228,14 +232,14 @@ fun GlassSurface(
                 scaleX = scale
                 scaleY = scale
             },
-            onDrawSurface = { drawRect(tint) }
+            onDrawSurface = { drawRect(tinted) }
         )
     } else {
         // Static preview material: same tint, no runtime shader. The API 36 emulator cannot
         // sustain the live path (200 ms p95), but a phone gets GlassQuality.liveSurfaces=true.
         depth.background(
             Brush.verticalGradient(
-                listOf(tint.copy(alpha = tint.alpha + 0.06f), tint.copy(alpha = tint.alpha * 0.55f))
+                listOf(tinted.copy(alpha = tinted.alpha + 0.06f), tinted.copy(alpha = tinted.alpha * 0.55f))
             ),
             shape
         )
@@ -311,6 +315,8 @@ private fun ScrollEdge(
     top: Boolean,
     modifier: Modifier = Modifier
 ) {
+    // Hoisted so the draw lambda captures the value: a style edit recomposes and re-records.
+    val blurPx = (GlassTokens.CardBlur * GlassQuality.blurScale * currentGlassStyle().blurScale).toPx()
     Box(
         modifier
             .fillMaxWidth()
@@ -343,7 +349,7 @@ private fun ScrollEdge(
                             contrast = GlassTokens.CONTRAST,
                             saturation = GlassTokens.SATURATION
                         )
-                        blur((GlassTokens.CardBlur * GlassQuality.blurScale).toPx())
+                        blur(blurPx)
                     }
                 )
         )

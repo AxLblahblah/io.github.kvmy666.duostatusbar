@@ -112,6 +112,13 @@ fun GlassSwitch(
         ),
         label = "glass-switch"
     )
+    // Hoisted: the draw lambdas below capture the values, and a style edit recomposes this composable.
+    val style = currentGlassStyle()
+    val controlBlurPx = (GlassTokens.ControlBlur * GlassQuality.blurScale * style.blurScale).toPx()
+    val lensHeightPx = (6.dp * style.lensScale).toPx()
+    val lensAmountPx = (9.dp * style.lensScale).toPx()
+    val lensOn = GlassQuality.lensEnabled && style.lensEnabled
+    val dispersion = style.chromatic
     val density = LocalDensity.current
     val trackWidth = 52.dp
     val trackHeight = 32.dp
@@ -150,12 +157,12 @@ fun GlassSwitch(
                             // An off switch must not inherit the wine bloom behind it.
                             saturation = if (checked) GlassTokens.SATURATION else 0f
                         )
-                        blur((GlassTokens.ControlBlur * GlassQuality.blurScale).toPx())
-                        if (GlassQuality.lensEnabled) lens(
-                            refractionHeight = 6.dp.toPx(),
-                            refractionAmount = 9.dp.toPx(),
+                        blur(controlBlurPx)
+                        if (lensOn) lens(
+                            refractionHeight = lensHeightPx,
+                            refractionAmount = lensAmountPx,
                             depthEffect = true,
-                            chromaticAberration = checked
+                            chromaticAberration = checked && dispersion
                         )
                     },
                     onDrawSurface = {
@@ -442,6 +449,11 @@ private fun GlassSliderBody(
                 scaleY = pressScale * (1f - jellyY)
             }
         val thumbSurface = if (live) {
+            // The thumb lens follows the user's refraction strength and dispersion toggle; 0 % lens
+            // leaves the pressed blur as the only feedback, which is the cheap-quality path.
+            val style = currentGlassStyle()
+            val lensOn = GlassQuality.lensEnabled && style.lensEnabled
+            val dispersion = style.chromatic
             thumb.drawBackdrop(
                 backdrop = thumbBackdrop,
                 shape = { LiquidSliderCapsule },
@@ -449,11 +461,11 @@ private fun GlassSliderBody(
                     if (moving) {
                         colorControls(brightness = 0.08f, contrast = 1.08f, saturation = 1.2f)
                         blur(8.dp.toPx() * (1f - press.value).coerceIn(0f, 1f))
-                        if (GlassQuality.lensEnabled) lens(
-                            refractionHeight = 10.dp.toPx() * press.value,
-                            refractionAmount = 14.dp.toPx() * press.value,
+                        if (lensOn) lens(
+                            refractionHeight = 10.dp.toPx() * style.lensScale * press.value,
+                            refractionAmount = 14.dp.toPx() * style.lensScale * press.value,
                             depthEffect = true,
-                            chromaticAberration = true
+                            chromaticAberration = dispersion
                         )
                     }
                 },

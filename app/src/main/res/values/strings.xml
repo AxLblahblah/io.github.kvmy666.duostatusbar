@@ -343,6 +343,15 @@
     <string name="preview_network">Network %1$s</string>
 
     <!-- iOS 27 status bar -->
+    <string name="section_glass">Liquid glass</string>
+    <string name="settings_glass_detail">Tunes the frosted material of this app: the navigation bar, the cards and every switch and slider. Changes apply live.</string>
+    <string name="settings_glass_blur">Frost strength</string>
+    <string name="settings_glass_lens">Refraction</string>
+    <string name="settings_glass_lens_detail">The lens bends the background at the glass edges. 0% turns it off for a flat frosted look and saves battery.</string>
+    <string name="settings_glass_chromatic">Chromatic aberration</string>
+    <string name="settings_glass_chromatic_detail">Splits colours at the edges of the lens, like a real glass bead.</string>
+    <string name="settings_glass_tint">Tint opacity</string>
+    <string name="settings_glass_reset">Reset to default</string>
     <string name="section_ios">iOS status bar</string>
     <string name="settings_ios_mode">iOS status bar</string>
     <string name="settings_ios_mode_detail">Uses iOS icons instead of the ring.</string>

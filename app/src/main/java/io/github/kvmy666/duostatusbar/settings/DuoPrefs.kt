@@ -701,6 +701,10 @@ object DuoPrefs {
     private const val KEY_HIDE_STOCK_ICONS = "hide_stock_icons"
     private const val KEY_FALLBACK = "last_fallback"
     private const val KEY_CHECK_UPDATES = "check_updates"
+    private const val KEY_GLASS_BLUR = "glass_blur"
+    private const val KEY_GLASS_LENS = "glass_lens"
+    private const val KEY_GLASS_CHROMATIC = "glass_chromatic"
+    private const val KEY_GLASS_TINT = "glass_tint"
     private const val KEY_UPDATE_NOTIFIED = "update_notified"
     private const val KEY_UPDATE_CHECK_AT = "update_check_at"
     private const val KEY_LOG_SENT_AT = "log_sent_at"
@@ -1236,6 +1240,30 @@ object DuoPrefs {
     /** Whether the background update check is enabled (on by default; the user can switch it off). */
     fun checkUpdates(context: Context): Boolean =
         prefs(context).getBoolean(KEY_CHECK_UPDATES, true)
+
+    /**
+     * The liquid-glass appearance of the app UI. Phone-wide like [checkUpdates]: the glass lives in
+     * the app's Compose screens, so it is never part of the per-orientation settings wire.
+     */
+    fun glassStyle(context: Context): GlassStyle = runCatching {
+        GlassStyle(
+            blur = prefs(context).getInt(KEY_GLASS_BLUR, GlassStyle.DEFAULT.blur),
+            lens = prefs(context).getInt(KEY_GLASS_LENS, GlassStyle.DEFAULT.lens),
+            chromatic = prefs(context).getBoolean(KEY_GLASS_CHROMATIC, GlassStyle.DEFAULT.chromatic),
+            tint = prefs(context).getInt(KEY_GLASS_TINT, GlassStyle.DEFAULT.tint)
+        )
+    }.getOrDefault(GlassStyle.DEFAULT).clamped()
+
+    fun writeGlassStyle(context: Context, value: GlassStyle) {
+        val clamped = value.clamped()
+        prefs(context)
+            .edit()
+            .putInt(KEY_GLASS_BLUR, clamped.blur)
+            .putInt(KEY_GLASS_LENS, clamped.lens)
+            .putBoolean(KEY_GLASS_CHROMATIC, clamped.chromatic)
+            .putInt(KEY_GLASS_TINT, clamped.tint)
+            .apply()
+    }
 
     fun writeCheckUpdates(context: Context, value: Boolean) {
         prefs(context)

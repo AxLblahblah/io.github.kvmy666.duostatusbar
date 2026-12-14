@@ -99,7 +99,10 @@ fun DuoShell(
 ) {
     var page by rememberSaveable { mutableStateOf(DuoPage.HOME) }
     var navInteracting by remember { mutableStateOf(false) }
-    GlassBackdrop(
+    // One owner for the phone-wide glass style: the shell provides it, the Liquid glass card edits it.
+    val glassState = rememberGlassStyleState()
+    androidx.compose.runtime.CompositionLocalProvider(LocalGlassStyle provides glassState.style) {
+        GlassBackdrop(
         scrollEdge = { backdrop -> ScrollEdgeGlass(backdrop) },
         floatingBar = { backdrop ->
             LensNavigationBar(
@@ -136,6 +139,7 @@ fun DuoShell(
                 )
             }
         }
+    }
     }
 }
 
@@ -490,12 +494,13 @@ private fun LensNavigationBar(
 }
 
 /** One card on the Custom tab, in render order. The iOS card is first so the mode is always reachable. */
-internal enum class CustomCard { IOS_MODE, ENGINE, CUSTOMIZE, ANIMATIONS, APPEARANCE, SIM, SURFACES, ICONS, ACTIONS, LIVE_EVENTS, DOWNLOAD }
+internal enum class CustomCard { IOS_MODE, ENGINE, CUSTOMIZE, GLASS, ANIMATIONS, APPEARANCE, SIM, SURFACES, ICONS, ACTIONS, LIVE_EVENTS, DOWNLOAD }
 
 internal val CUSTOM_CARD_ORDER: List<CustomCard> = listOf(
     CustomCard.IOS_MODE,
     CustomCard.ENGINE,
     CustomCard.CUSTOMIZE,
+    CustomCard.GLASS,
     CustomCard.ANIMATIONS,
     CustomCard.APPEARANCE,
     CustomCard.SIM,
@@ -731,6 +736,12 @@ fun CustomizationPage() {
                         iosAvailable = iosAvailable,
                         enabled = customCardEnabled(card, settings, iosAvailable)
                     )
+                }
+
+                // The glass style is phone-wide app chrome, not a DuoSettings field: it is always
+                // enabled and the live preview is the page itself refracting behind this very card.
+                CustomCard.GLASS -> DuoCard {
+                    GlassSection(matches = search)
                 }
 
                 CustomCard.ANIMATIONS -> DuoCard(greyed = !customCardEnabled(card, settings, iosAvailable)) {
