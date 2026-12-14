@@ -5,10 +5,11 @@ xposed = "82"
 rive = "11.17.1"
 material = "1.12.0"
 appcompat = "1.7.0"
-composeBom = "2026.11.01"
-backdrop = "2.0.2"
-activityCompose = "1.13.0"
-lifecycleRuntime = "2.11.1"
+composeBom = "2026.09.00"
+backdrop = "2.0.1"
+materialIcons = "1.7.8"
+activityCompose = "1.9.3"
+lifecycleRuntime = "2.8.7"
 shizuku = "13.1.5"
 work = "2.10.0"
 junit = "4.13.2"
@@ -22,7 +23,7 @@ material = { module = "com.google.android.material:material", version.ref = "mat
 appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
+compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "materialIcons" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
