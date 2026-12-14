@@ -101,7 +101,8 @@ fun kotlinStringLiteral(value: String): String =
 
 android {
     namespace = "io.github.kvmy666.duostatusbar"
-    compileSdk = 36
+    // Compose 1.13 (BOM 2026.11.01) needs the SDK 37 platform at compile time. targetSdk stays 36.
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.kvmy666.duostatusbar"

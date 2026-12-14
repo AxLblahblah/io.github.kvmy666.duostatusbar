@@ -391,7 +391,7 @@ private fun LensNavigationBar(
                                 blurRadius = GlassTokens.NavigationRimBlur,
                                 alpha = (if (navDark) GlassTokens.NavigationRimAlphaDark else GlassTokens.NavigationRimAlphaLight) *
                                     if (moving) 1f else 0.45f,
-                                style = HighlightStyle.Default(0.5f, 45f, 1f)
+                                style = HighlightStyle.Default(angle = 45f, falloff = 1f)
                             )
                         },
                         shadow = null,

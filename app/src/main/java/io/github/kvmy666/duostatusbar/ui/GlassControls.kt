@@ -463,7 +463,7 @@ private fun GlassSliderBody(
                             width = 0.75.dp,
                             blurRadius = 0.4.dp,
                             alpha = rimAlpha * press.value,
-                            style = HighlightStyle.Default(0.5f, 45f, 1f)
+                            style = HighlightStyle.Default(angle = 45f, falloff = 1f)
                         )
                     }
                 } else {
