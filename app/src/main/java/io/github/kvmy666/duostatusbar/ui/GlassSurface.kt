@@ -19,6 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -316,7 +317,9 @@ private fun ScrollEdge(
     modifier: Modifier = Modifier
 ) {
     // Hoisted so the draw lambda captures the value: a style edit recomposes and re-records.
-    val blurPx = (GlassTokens.CardBlur * GlassQuality.blurScale * currentGlassStyle().blurScale).toPx()
+    val blurPx = with(LocalDensity.current) {
+        (GlassTokens.CardBlur * GlassQuality.blurScale * currentGlassStyle().blurScale).toPx()
+    }
     Box(
         modifier
             .fillMaxWidth()

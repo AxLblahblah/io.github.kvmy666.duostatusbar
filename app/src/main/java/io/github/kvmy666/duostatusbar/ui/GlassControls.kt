@@ -114,12 +114,12 @@ fun GlassSwitch(
     )
     // Hoisted: the draw lambdas below capture the values, and a style edit recomposes this composable.
     val style = currentGlassStyle()
-    val controlBlurPx = (GlassTokens.ControlBlur * GlassQuality.blurScale * style.blurScale).toPx()
-    val lensHeightPx = (6.dp * style.lensScale).toPx()
-    val lensAmountPx = (9.dp * style.lensScale).toPx()
+    val density = LocalDensity.current
+    val controlBlurPx = with(density) { (GlassTokens.ControlBlur * GlassQuality.blurScale * style.blurScale).toPx() }
+    val lensHeightPx = with(density) { (6.dp * style.lensScale).toPx() }
+    val lensAmountPx = with(density) { (9.dp * style.lensScale).toPx() }
     val lensOn = GlassQuality.lensEnabled && style.lensEnabled
     val dispersion = style.chromatic
-    val density = LocalDensity.current
     val trackWidth = 52.dp
     val trackHeight = 32.dp
     val knob = 24.dp

@@ -1,5 +1,6 @@
 package io.github.kvmy666.duostatusbar.ui
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue

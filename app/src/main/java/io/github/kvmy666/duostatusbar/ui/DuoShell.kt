@@ -740,7 +740,7 @@ fun CustomizationPage() {
 
                 // The glass style is phone-wide app chrome, not a DuoSettings field: it is always
                 // enabled and the live preview is the page itself refracting behind this very card.
-                CustomCard.GLASS -> DuoCard {
+                CustomCard.GLASS -> DuoCard(greyed = false) {
                     GlassSection(matches = search)
                 }
 
